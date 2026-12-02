@@ -82,14 +82,15 @@ class Pose:
     vertical_velocity: float = 0.
     root_anchor: tuple = (425.,969.)
     tail_energy: float = 0.
-    tail_angle: object = None
+    tail_drag: float = 0.
     point_target: object = None
     arm_base: dict = field(default_factory=dict)
     expression_from: str = ''
     expression_mix: float = 1.
     face_weights: dict = field(default_factory=dict)
     camera_angle: object = None
-    turn_tail: float = 0.
+    turn_sweep: float = 0.
+    tail_heading: float | None = None
     face_visibility: float = 1.
 
 
@@ -127,6 +128,7 @@ class Animator:
         self.speech_amount=0.
         self.face_transition=None
         self.hair_follow=0.;self.hair_velocity=0.
+        self.tail_drag = 0.
 
     def set_expression(self, value):
         if value not in EXPRESSIONS:
@@ -237,8 +239,8 @@ class Animator:
             target="front-left"
         elif action=="look-back":
             target="back-right" if self.view in ("right","front-right","back-right") else "back-left"
-        # Face-dependent gestures return to a readable view first.
-        allowed = {"turn", "spin", "walk", "run", "stand", "raise-left", "raise-right", "raise-both", "carried", "land", "toss", "tilt-left", "tilt-right"}
+        # Full-body performances can use every native rig, including rear views.
+        allowed = {"jump", "hop", "flap", "shiver", "nod", "shake", "turn", "spin", "walk", "run", "stand", "raise-left", "raise-right", "raise-both", "carried", "land", "toss", "tilt-left", "tilt-right"}
         if self.view in ("left", "right"):
             allowed |= {"wave", "look", "nod", "shake"}
         if target is None and action not in allowed and self.view not in FACE_VIEWS:
@@ -280,7 +282,16 @@ class Animator:
     def advance(self, dt):
         if self.paused:
             return self.pose()
-        dt = clamp(dt, 0, .1) * self.speed
+        # Substep delayed GUI ticks so their elapsed time and the spring
+        # response are preserved. Long application suspensions are rebased.
+        remaining = min(max(dt, 0.), .5) * self.speed
+        while remaining > 1 / 30:
+            self._advance_step(1 / 30)
+            remaining -= 1 / 30
+        self._advance_step(remaining)
+        return self.pose()
+
+    def _advance_step(self, dt):
         self.clock += dt
         if self.face_transition:
             self.face_transition[1]+=dt
@@ -344,7 +355,8 @@ class Animator:
         target=physical.head_yaw*.5+physical.head_pitch*.35+physical.transforms['head'].get('a',0)*.7+physical.root_angle
         acceleration=50*(target-self.hair_follow)-12*self.hair_velocity
         self.hair_velocity+=acceleration*dt;self.hair_follow+=self.hair_velocity*dt
-        return self.pose()
+        drag_target = clamp(-physical.vertical_velocity / 650, -1., 1.)
+        self.tail_drag += (drag_target - self.tail_drag) * (-math.expm1(-dt / .12))
 
     def pose(self):
         t = self.clock
@@ -361,14 +373,19 @@ class Animator:
             delta=8 if a=="spin" else (order.index(self.turn_to)-start)%8
             if a=="turn" and delta>4:delta-=8
             position=turn_progress(p)*abs(delta);step=int(position);direction=1 if delta>=0 else -1
-            pose.turn_tail=smooth(p/.15)*(1-smooth((p-.85)/.15))
+            pose.turn_sweep = direction * math.sin(math.pi * p) ** 2
             if step<abs(delta):
                 pose.blend_view=order[(start+direction*(step+1))%8]
-                pose.view_mix=smooth(position-step)
+                pose.view_mix=position-step
         if self.settling:
             first,second,start,target,elapsed=self.settling
             pose.view=first;pose.blend_view=second
             pose.view_mix=start+(target-start)*smooth(elapsed/.12)
+        if pose.blend_view:
+            views = list(VIEWS)
+            start = views.index(pose.view) * 45
+            dest = views.index(pose.blend_view) * 45
+            pose.tail_heading = (start + ((dest - start + 180) % 360 - 180) * pose.view_mix) % 360
         # Natural blink, 180 ms every 4.6 s, no wall-clock random jitter in previews.
         blink_phase = t % 4.6
         pose.blink = max(0., 1-abs(blink_phase-3.9)/.09)
@@ -408,7 +425,6 @@ class Animator:
             tr["legFar"]["a"], tr["legNear"]["a"] = stride*amplitude, -stride*amplitude
             tr["armFar"]["a"], tr["armNear"]["a"] = -stride*22, stride*22
             tr["skirtFar"]["a"], tr["skirtNear"]["a"] = stride*3, -stride*3
-            pose.cloth+=math.sin(t*frequency-.65)*(14 if a=='run' else 9)*env
             if self.view in ('front','back') and a!='dance':
                 # Depth-facing steps shorten/lift alternately. A sagittal kick
                 # rendered as a large screen rotation reads as sideways splits.
@@ -464,7 +480,7 @@ class Animator:
         if a in HAND_GESTURES:
             left=env if a in ('wave','raise-left','raise-both','point','dance') else 0.
             right=env if a in ('raise-right','raise-both','dance') else 0.
-            sway=math.sin(p*math.pi*4)*12*env if a in ('wave','dance') else 0.
+            sway=math.sin(p*math.pi*5)*24*env if a in ('wave','dance') else 0.
             pose.hands=(left,right,env if a=='point' else 0.,sway)
         if self.hand_return:
             start,elapsed=self.hand_return;amount=smooth(elapsed/.18)
@@ -509,6 +525,7 @@ class Animator:
         tr["hairFront"]["warp"]=pose.hair*.35
         pose=perform(pose,motion_elapsed,MOTIONS[a][1] if a else 1.,smooth(self.carry),self.seat,self.listening)
         pose.point_target=self.point_target
+        pose.tail_drag = self.tail_drag
         target=pose.head_yaw*.5+pose.head_pitch*.35+pose.transforms['head'].get('a',0)*.7+pose.root_angle
         pose.hair+=(target-self.hair_follow)*.6
         if self.fall and self.elapsed<max(.14,self.fall['duration']):
@@ -557,6 +574,6 @@ def blend_pose(first,second,amount):
             return tuple(value(x,y) for x,y in zip(a,b))
         if type(a) in (int,float) and type(b) in (int,float):return a+(b-a)*amount
         return b
-    keys=('transforms','root_x','root_y','root_angle','root_anchor','pelvis','legs','seat','head_pitch','head_yaw','gaze','hands','arm_base','tail_energy','hair','cloth','blink','turn_tail')
+    keys=('transforms','root_x','root_y','root_angle','root_anchor','pelvis','legs','seat','head_pitch','head_yaw','gaze','hands','arm_base','tail_energy','hair','cloth','blink','turn_sweep')
     contacts=tuple(a and b for a,b in zip(first.contacts,second.contacts)) if amount<.999 else second.contacts
     return replace(second,contacts=contacts,**{k:value(getattr(first,k),getattr(second,k)) for k in keys})

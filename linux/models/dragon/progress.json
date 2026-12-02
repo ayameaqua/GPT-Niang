@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-11-01",
-  "status": "model-repair-pass-3",
+  "updated": "2026-12-02",
+  "status": "model-repair-pass-4",
   "fullModelV1Complete": false,
   "renderer": "independent-qt-layered-skeletal-raster",
   "baselineExpressionsImplemented": 19,
@@ -53,13 +53,13 @@
   "visualReviewPassed": false,
   "countsScope": "registered and renderable IDs/resources, not visual acceptance",
   "visualReview": {
-    "date": "2026-11-01",
-    "baselineCommit": "0e50179fb7e9b09db947739eb04f404f61dbfaae",
+    "date": "2026-12-02",
+    "baselineCommit": "7069c03809e50775812daba7a32e4ee42982c9b8",
     "model": "gpt-6-astra",
     "reasoningEffort": "xhigh",
-    "result": "targeted-pass-3-repairs-passed; full-V1-pending",
+    "result": "targeted pass 4 face, tail and motion review complete. Full V1 pending.",
     "handoff": "../../docs/model-review/README.md",
-    "repairRecord": "../../docs/model-review/PASS3-FIXES.md"
+    "repairRecord": "../../docs/model-review/PASS4-FIXES.md"
   },
   "modelRepair": {
     "sourceExtraction": "explicit complete components; neighboring opaque islands excluded; original RGBA retained",
@@ -67,7 +67,7 @@
     "handPoses": "front upper arm, forearm sleeve and wrist/hand articulated independently; hand shape alone mixes for pointing",
     "gestureDirection": "front; bow profiles; look-back rear-quarter body with head groups",
     "verification": {
-      "pythonQtTests": 91,
+      "pythonQtTests": 95,
       "nodeAdapterTests": 5,
       "sharedNodeTestsPassed": 161,
       "sharedNodeTestsSkipped": 5,
@@ -79,48 +79,48 @@
       "emptyFrames": 0,
       "renderAndInputMask384": {
         "front/nod": {
-          "meanMs": 21.04,
-          "maxMs": 24.15,
+          "meanMs": 15.7,
+          "maxMs": 17.96,
           "frames": 40
         },
         "left/jump": {
-          "meanMs": 32.27,
-          "maxMs": 40.3,
+          "meanMs": 23.67,
+          "maxMs": 26.49,
           "frames": 40
         },
         "back/run": {
-          "meanMs": 35.18,
-          "maxMs": 37.05,
+          "meanMs": 15.82,
+          "maxMs": 17.91,
           "frames": 40
         },
         "back-left/sit": {
-          "meanMs": 20.94,
-          "maxMs": 26.65,
+          "meanMs": 14.79,
+          "maxMs": 19.08,
           "frames": 40
         },
         "front-left/spin": {
-          "meanMs": 22.46,
-          "maxMs": 34.02,
+          "meanMs": 14.46,
+          "maxMs": 19.9,
           "frames": 40
         }
       }
     },
-    "evidence": "../../docs/model-review/evidence/pass3/verification.json",
+    "evidence": "../../docs/model-review/evidence/pass4/verification.json",
     "remainingArt": [
-      "continuous turn inbetweens; current body turns use eight native frames",
-      "fine costume and ornament consistency across eight views",
-      "full visual review of all expression and motion combinations"
+      "Eight native body orientations still have discrete transitions.",
+      "End-on tail ink, hair length and fine costume details need more consistency between directions.",
+      "Full visual review of all expression and motion combinations."
     ],
     "notFullModelV1Acceptance": true,
-    "pass": 3,
+    "pass": 4,
     "articulationScope": "front gestures; all hand gestures route here; other directions retain their registered limb transforms",
     "rearLimbs": "dedicated near/far rear-quarter arms and heels; opposite side mirrors each limb separately",
     "rearHair": "retained long hair over rear garment, shoulders underneath, distal near forearm above hair; feathered crown",
-    "lookBack": "profile crown on rear-quarter body; own long hair and rear clothing retained",
-    "detailRecord": "../../docs/model-review/PASS3-FIXES.md",
+    "lookBack": "Matched quarter head on the rear-quarter body with a collar-to-head neck layer during both rotation and cancellation.",
+    "detailRecord": "../../docs/model-review/PASS4-FIXES.md",
     "seatedMotionImplementation": "pelvis plus two-bone IK; original pose direction routing retained",
-    "headMotion": "fixed-neck small pitch/yaw; complete native material and live facial features",
-    "tailMotion": "six-node FK; alpha-domain harmonic skinning; rigid tip and grounded chain",
+    "headMotion": "Directional neck-centered pitch. Imported left-quarter head, registered 67.5/90/112.5 degree head cores on either side, and live facial features.",
+    "tailMotion": "Six-node FK with trailing flight response. Shared lateral skin, per-view placement and continuous heading with corresponding cross-sections at the two side changes.",
     "directionFrames": {
       "body": 8,
       "head": 12,

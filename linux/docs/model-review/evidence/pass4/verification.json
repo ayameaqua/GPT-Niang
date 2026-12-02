@@ -1,0 +1,204 @@
+{
+  "comparisonBaseline": "7069c03809e50775812daba7a32e4ee42982c9b8",
+  "tests": {
+    "pythonQtTests": 95,
+    "nodeAdapterTests": 5,
+    "sharedNodeTestsPassed": 161,
+    "sharedNodeTestsSkipped": 5,
+    "nativeWaylandQmlSmoke": true,
+    "nativeWaylandFinalCapture": false,
+    "offscreenQmlPreviewCapture": true,
+    "canvasBoundarySamples": 1200,
+    "boundaryClips": 0,
+    "emptyFrames": 0
+  },
+  "canvas": {
+    "samples": 1200,
+    "phases": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      0.99
+    ],
+    "initialViews": 8,
+    "actions": 30,
+    "clipped": [],
+    "empty": [],
+    "scope": "neutral expression; canvas bounds only, not visual acceptance"
+  },
+  "rendererSize384": {
+    "front/nod": {
+      "meanMs": 15.7,
+      "maxMs": 17.96,
+      "frames": 40
+    },
+    "left/jump": {
+      "meanMs": 23.67,
+      "maxMs": 26.49,
+      "frames": 40
+    },
+    "back/run": {
+      "meanMs": 15.82,
+      "maxMs": 17.91,
+      "frames": 40
+    },
+    "back-left/sit": {
+      "meanMs": 14.79,
+      "maxMs": 19.08,
+      "frames": 40
+    },
+    "front-left/spin": {
+      "meanMs": 14.46,
+      "maxMs": 19.9,
+      "frames": 40
+    }
+  },
+  "offscreenQmlPreview": [
+    {
+      "stage": "walk-preview",
+      "sourceSize": [
+        320.0,
+        320.0
+      ],
+      "followerSizes": [
+        [
+          430.0,
+          430.0
+        ]
+      ],
+      "count": 74,
+      "wallSeconds": 2.3620552709908225,
+      "animationSeconds": 2.3998401350108907,
+      "renderCounts": [
+        75,
+        0
+      ],
+      "sharedFrame": true,
+      "meanMs": 31.665642000105535,
+      "p90Ms": 35.43043200625107,
+      "maxMs": 55.85973599227145
+    },
+    {
+      "stage": "run-preview",
+      "sourceSize": [
+        320.0,
+        320.0
+      ],
+      "followerSizes": [
+        [
+          430.0,
+          430.0
+        ]
+      ],
+      "count": 74,
+      "wallSeconds": 2.369825227011461,
+      "animationSeconds": 2.400123456987785,
+      "renderCounts": [
+        75,
+        0
+      ],
+      "sharedFrame": true,
+      "meanMs": 31.770529702535477,
+      "p90Ms": 33.68240100098774,
+      "maxMs": 34.986225015018135
+    },
+    {
+      "stage": "spin-cold-preview",
+      "sourceSize": [
+        320.0,
+        320.0
+      ],
+      "followerSizes": [
+        [
+          430.0,
+          430.0
+        ]
+      ],
+      "count": 74,
+      "wallSeconds": 2.3772705709852744,
+      "animationSeconds": 2.39992475399049,
+      "renderCounts": [
+        75,
+        0
+      ],
+      "sharedFrame": true,
+      "meanMs": 31.87308179740039,
+      "p90Ms": 34.74868802004494,
+      "maxMs": 49.76591499871574
+    },
+    {
+      "stage": "spin-warm-preview",
+      "sourceSize": [
+        320.0,
+        320.0
+      ],
+      "followerSizes": [
+        [
+          430.0,
+          430.0
+        ]
+      ],
+      "count": 74,
+      "wallSeconds": 2.3800807210209314,
+      "animationSeconds": 2.4004396230157,
+      "renderCounts": [
+        75,
+        0
+      ],
+      "sharedFrame": true,
+      "meanMs": 31.915291513369823,
+      "p90Ms": 36.0357410099823,
+      "maxMs": 42.783722979947925
+    },
+    {
+      "stage": "wave-preview",
+      "sourceSize": [
+        320.0,
+        320.0
+      ],
+      "followerSizes": [
+        [
+          430.0,
+          430.0
+        ]
+      ],
+      "count": 74,
+      "wallSeconds": 2.3748151990002953,
+      "animationSeconds": 2.3998309769958723,
+      "renderCounts": [
+        75,
+        0
+      ],
+      "sharedFrame": true,
+      "meanMs": 31.838132229765776,
+      "p90Ms": 34.325721993809566,
+      "maxMs": 39.17554998770356
+    },
+    {
+      "stage": "jump-preview",
+      "sourceSize": [
+        320.0,
+        320.0
+      ],
+      "followerSizes": [
+        [
+          430.0,
+          430.0
+        ]
+      ],
+      "count": 74,
+      "wallSeconds": 2.378277376992628,
+      "animationSeconds": 2.4001300699892454,
+      "renderCounts": [
+        75,
+        0
+      ],
+      "sharedFrame": true,
+      "meanMs": 31.799864378282674,
+      "p90Ms": 33.52298098616302,
+      "maxMs": 39.38628701143898
+    }
+  ],
+  "scope": "Imported Coopanion v1.1.0 plus all seven extension rigs. Render timings are local samples, including window frame intervals for the offscreen backend. Native smoke covers QML startup only."
+}

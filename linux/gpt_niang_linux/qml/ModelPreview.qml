@@ -12,6 +12,7 @@ ApplicationWindow {
     minimumWidth: 820; minimumHeight: 650
     color: "#f0edf6"
     property var controller
+    readonly property int sampleWidth: visible ? Math.ceil(display.width * display.Screen.devicePixelRatio) : 0
 
     RowLayout {
         anchors.fill: parent; anchors.margins: 20; spacing: 20

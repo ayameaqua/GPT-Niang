@@ -1,5 +1,6 @@
 """Quick-facing character controller and compositor."""
 import logging
+from copy import deepcopy
 from functools import lru_cache
 import math
 import time
@@ -17,18 +18,26 @@ from .render import DragonRenderer
 def shared_renderer(directory):
     # The GUI thread owns the immutable texture set and bounded deformation cache.
     # A preview shares them with the pet; importing new files requires a restart.
-    return DragonRenderer(directory)
+    renderer = DragonRenderer(directory)
+    if renderer.layered_head:
+        for name in renderer.layered_head.choices:
+            renderer.layered_head.frame(name)
+    for view in renderer.puppet.get('tailViews', {}):
+        renderer._tail_skin(view)
+    return renderer
 
 
 class DragonItem(QQuickPaintedItem):
     changed = Signal()
     frameReady = Signal()
+    sampleWidthChanged = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.animator = Animator()
         self.renderer = None
         self._follow = None
+        self._sample_width = 0
         self.error = "未导入 Coopanion v1.1.0 形象包，使用原静态角色"
         self.frame = QImage()
         self.input_region = QRegion()
@@ -61,14 +70,30 @@ class DragonItem(QQuickPaintedItem):
     def follow(self, source):
         if self._follow:
             self._follow.frameReady.disconnect(self.render_frame)
+            if source is None:
+                self.animator = deepcopy(self.animator)
         self._follow = source
         if source:
             self.animator = source.animator
             self.renderer = source.renderer
             self.timer.stop()
             source.frameReady.connect(self.render_frame)
+        elif self._active:
+            self._last = time.monotonic()
+            self.timer.start()
         self.render_frame()
         self.changed.emit()
+
+    @Property(int, notify=sampleWidthChanged)
+    def sampleWidth(self):
+        return self._sample_width
+
+    @sampleWidth.setter
+    def sampleWidth(self, value):
+        if value != self._sample_width:
+            self._sample_width = value
+            self.sampleWidthChanged.emit()
+            self.render_frame()
 
     @Property(bool, notify=changed)
     def available(self):
@@ -183,6 +208,7 @@ class DragonItem(QQuickPaintedItem):
             # Explicit camera selection also returns the pet to the ground;
             # an interrupted fall must not survive with a stopped action clock.
             self.animator.fall=None;self.animator.after_land=''
+            self.animator.tail_drag = 0.
             self.animator.seat=self.animator.start_seat=self.animator.carry=0.
             self.animator.lid=self.animator.speech_amount=0.
             self.animator.face_transition=None
@@ -264,11 +290,18 @@ class DragonItem(QQuickPaintedItem):
     def render_frame(self):
         if not self.renderer or not self._active or self.width() < 1 or self.height() < 1:
             return
+        if self._follow:
+            # Preview and desktop show the very same pose, including debug
+            # overlays. QImage shares pixels until the next owner writes them.
+            self.frame = self._follow.frame
+            self.update()
+            self.frameReady.emit()
+            return
         start = time.monotonic()
         # Render at the actual output DPR, bounded by the source design resolution.
         # The mask stays in logical coordinates; no screenshot/GPU readback is used.
         dpr = self.window().devicePixelRatio() if self.window() else 1.
-        resolution = min(1280, max(1, math.ceil(self.width()*dpr)))
+        resolution = min(1280, max(1, self._sample_width, math.ceil(self.width()*dpr)))
         self.frame = self.renderer.render(self.animator.pose(), resolution,
             max(1, round(resolution*self.height()/self.width())), self._debug)
         logical = self.frame.scaled(round(self.width()), round(self.height()),

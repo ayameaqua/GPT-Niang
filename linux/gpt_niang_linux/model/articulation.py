@@ -17,8 +17,8 @@ def arm_chain(spec, sizes, shoulder, lift, point=0., sway=0., base_angle=0., mir
     """
     sign=-1 if mirror else 1
     upper=-12+(12-98)*lift+(-120+98)*point
-    lower=12+(-162-12)*lift+(-130+162)*point
-    wrist=-166*lift+sway
+    lower=12+(-135-12)*lift+(-130+135)*point
+    wrist=-148*lift+sway
     angles=(upper,lower,wrist)
     root=tuple(shoulder);result={}
     for name,angle in zip(('upper','forearm','hand'),angles):

@@ -24,7 +24,7 @@ def physical(pose):
         return round(float(value),7)
     return {name:flatten(getattr(pose,name)) for name in
             ('transforms','root_x','root_y','root_angle','root_anchor','pelvis','legs',
-             'seat','head_pitch','head_yaw','hands','arm_base','blink','turn_tail')}
+             'seat','head_pitch','head_yaw','hands','arm_base','blink','turn_sweep','tail_drag')}
 
 
 class SkeletalTests(unittest.TestCase):
@@ -144,12 +144,35 @@ class PerformanceTests(unittest.TestCase):
         advance(a,.1);self.assertGreater(a.pose().blink,.3)
         advance(a,1.3);self.assertEqual(a.seat,0);self.assertFalse(a.pose().eye_closed)
 
-    def test_turn_retracts_tail_once_across_all_direction_keyframes(self):
-        a=Animator();a.play('spin');values=[]
-        for _ in range(160):values.append(a.advance(.01).turn_tail)
-        self.assertEqual(max(values),1)
-        self.assertTrue(all(v>.999 for v in values[26:135]))
-        self.assertLess(values[-1],.001)
+    def test_spin_advances_the_tail_heading_through_every_body_switch(self):
+        a = Animator()
+        a.set_view('left')
+        a.play('spin')
+        headings = [a.advance(1/60).tail_heading for _ in range(95)]
+        active = [value for value in headings if value is not None]
+        steps = [(b-a+180) % 360 - 180 for a, b in zip(active, active[1:])]
+        self.assertLess(max(steps), 10)
+        self.assertGreater(sum(steps), 350)
+
+    def test_delayed_display_tick_keeps_the_ballistic_clock(self):
+        a, b = Animator(), Animator()
+        for actor in (a, b):
+            actor.set_view('back')
+            actor.play('jump')
+        for dt in (.017, .183, .071, .229):
+            a.advance(dt)
+        advance(b, .5)
+        self.assertEqual(a.action, 'jump')
+        self.assertEqual(a.pose().view, 'back')
+        self.assertAlmostEqual(a.elapsed, b.elapsed)
+        self.assertAlmostEqual(a.pose().root_y, b.pose().root_y)
+        self.assertGreater(abs(a.pose().tail_drag), .05)
+
+    def test_head_pitch_keeps_the_neck_fixed_in_every_direction(self):
+        from gpt_niang_linux.model.kinematics import VIEW_ANGLES
+        for view in VIEW_ANGLES:
+            neck = (425., 460.)
+            self.assertEqual(head_point(neck, neck, [190,65,470,475], 14, 7, view), neck)
 
 
 if __name__=='__main__':unittest.main()

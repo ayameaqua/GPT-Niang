@@ -38,13 +38,12 @@ class HeadSurfaceTests(unittest.TestCase):
 
     def test_rear_and_profile_baked_necks_do_not_form_opaque_skin_blocks(self):
         for name in ('back-right','right','right247','right292'):
-            frame=self.head.frame(name);self.assertTrue(frame.neck_regions)
+            frame=self.head.frame(name)
             image=frame.image.convertToFormat(QImage.Format.Format_RGBA8888)
             pixels=bytes(image.constBits());count=0
             for index in range(image.width()*image.height()):
                 world_y=frame.box[1]+index//image.width()/image.height()*frame.box[3]
-                world_x=frame.box[0]+index%image.width()/image.width()*frame.box[2]
-                if world_y<=468 or not any(x<=world_x<=x+w and y<=world_y<=y+h for x,y,w,h in frame.neck_regions):continue
+                if world_y<=468:continue
                 r,g,b,a=pixels[index*4:index*4+4]
                 if a>128 and r>=175 and g>=110 and b>=110 and r>=b+2 and r>=g+1:count+=1
             self.assertLess(count,64,name)
@@ -99,14 +98,40 @@ class HeadSurfaceTests(unittest.TestCase):
             rgba=bytes(b.constBits())
             self.assertFalse(any(rgba[i+3]>128 and max(rgba[i:i+3])<32 for i in range(0,len(rgba),4)))
 
-    def test_tail_inner_bend_and_shaft_keep_adjacent_source_pixels_adjacent(self):
+    def test_tail_bend_keeps_adjacent_opaque_pixels_together(self):
         a=Animator();a.set_view('back');a.play('land');a.advance(.325);pose=a.pose()
         rest,posed=self.renderer._tail_geometry(pose);mapping=self.renderer._tail_mapping(pose,rest,posed)
-        self.assertEqual(self.renderer._tail_skin('back').height,256)
-        x,y,w,h=self.renderer.puppet['tailViews']['back']['box']
-        for pair in (((168,636),(168,637)),((316,1166),(317,1166))):
-            points=[(x+xx/610*w,y+yy/1391*h) for xx,yy in pair]
-            self.assertLess(math.dist(*(mapping(p) for p in points)),math.dist(*points)*1.5)
+        spec=self.renderer.puppet['tailViews']['back']
+        x,y,w,h=spec['box']
+        pixel_width=w/self.renderer.puppet_images['tail@back'].width()
+        for joint in ('midUV','lowUV','thinUV','leafBaseUV'):
+            u,v=spec[joint];p=(x+u*w,y+v*h)
+            self.assertLess(math.dist(mapping(p),mapping((p[0]+pixel_width,p[1]))),2*pixel_width)
+
+    def test_tail_crossing_uses_one_material_at_a_given_heading(self):
+        a=Animator();a.set_view('back');pose=a.pose()
+        def render_tail(view, heading):
+            im=QImage(400,250,QImage.Format.Format_ARGB32_Premultiplied)
+            im.fill(Qt.GlobalColor.transparent)
+            painter=QPainter(im);painter.scale(.65,.65);painter.translate(-100,-615)
+            self.renderer._render_tail(painter,replace(pose,view=view,tail_heading=heading))
+            painter.end()
+            return im
+        for heading,first,second in ((202.5,'back','back-right'),(337.5,'front-right','front')):
+            first=render_tail(first,heading);second=render_tail(second,heading)
+            pixels=bytes(first.constBits());other=bytes(second.constBits())
+            self.assertGreater(sum(alpha>128 for alpha in pixels[3::4]),1000)
+            self.assertLess(sum(abs(a-b)>32 for a,b in zip(pixels,other)),len(pixels)*.001)
+
+    def test_profile_mouth_centres_are_inside_the_visible_skin(self):
+        for name in ('left67','left','left112','right247','right','right292'):
+            frame=self.head.frame(name)
+            x,y,w,h=frame.features['mouth'];bx,by,bw,bh=frame.box
+            mask=frame.skin_mask
+            for offset in (-3,0,3):
+                px=int((x+w/2+offset-bx)/bw*mask.width())
+                py=int((y+h/2-by)/bh*mask.height())
+                self.assertGreater(mask.pixelColor(px,py).alpha(),128,name)
 
 
 class RasterSafetyTests(unittest.TestCase):

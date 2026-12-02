@@ -11,7 +11,7 @@ import json
 import math
 
 from PySide6.QtCore import QPointF,QRectF,Qt
-from PySide6.QtGui import QImage,QPainter,QPainterPath,QPolygonF,QTransform
+from PySide6.QtGui import QColor,QImage,QLinearGradient,QPainter,QPainterPath,QPolygonF,QTransform
 
 from .kinematics import VIEW_ANGLES,head_point
 from .motion import smooth
@@ -76,6 +76,8 @@ def ear_back_material(front,back):
 class HeadFrame:
     def __init__(self,renderer,spec):
         crop=spec['runtimeCrop'];image=QImage(str(renderer.extension_directory/spec['src'])).copy(*crop['sourceRectPx'])
+        if spec.get('mirrorCore'):
+            image = image.flipped(Qt.Orientation.Horizontal)
         dx,dy=425-spec['neck'][0],460-spec['neck'][1]
         self.box=[*crop['box']];self.box[0]+=dx;self.box[1]+=dy
         self.neck_regions=spec.get('neckMaskRegions',[])
@@ -97,7 +99,8 @@ class HeadFrame:
         crown=spec['headCrown'][0]+dx
         self.palette=RasterPalette(image,self.box,NECK,crown)
         self.image=self.palette.image;self.box=self.palette.box
-        self.skin=self._skin_rows()
+        self.skin_mask = None
+        self.skin = self._skin_rows() if self.face or self.neck_regions else []
         self.closed=[]
         valid=[i for i,row in enumerate(self.skin) if row]
         for i in range(len(self.skin)):
@@ -133,6 +136,14 @@ class HeadFrame:
                     aa=(min(left),max(left)+1) if left else (middle,middle)
                     bb=(min(right),max(right)+1) if right else (middle,middle)
                     rows.append(tuple(x+value/w*bw for value in (*aa,*bb)))
+        if self.face:
+            # Preserve separate windows between fringe locks. A scanline span
+            # would fill the hair between two islands of exposed skin.
+            cover = bytearray(w * h * 4)
+            cover[3::4] = visited.translate(bytes([0] + [255] * 255))
+            self.skin_mask = QImage(bytes(cover), w, h, w * 4, QImage.Format.Format_RGBA8888).copy()
+        if not self.neck_regions and not any(visited[max(0, min(h, int((468-y)/bh*h)))*w:]):
+            return rows
         # Neck belongs to the body, including isolated baked neck islands in
         # no-face rear cores. Mouth flood alone cannot find those islands.
         mask=bytearray(b'\xff'*(w*h*4));islands=[]
@@ -201,11 +212,37 @@ class LayeredHead:
             source=renderer.images[part['asset'].split('/')[-1].split('.')[0]]
             u,v,w,h=part['sourceRectUV'];rect=[round(u*source.width()),round(v*source.height()),round(w*source.width()),round(h*source.height())]
             self.parts[name]=(source.copy(*rect),part['rootCropUV'],part['tipCropUV'])
-        for key in ('earBack','hairpin'):
-            part=self.spec[key];self.parts[key]=(QImage(str(renderer.extension_directory/part['src'])),part['rootUV'],part['tipUV'])
+        part = self.spec['earBack']
+        self.parts['earBack'] = (QImage(str(renderer.extension_directory / part['src'])), part['rootUV'], part['tipUV'])
         for name in ('earLeft','earRight'):
             front=self.parts[name];self.parts[name+'Back']=(ear_back_material(front,self.parts['earBack']),front[1],front[2])
+        self.parts['hairpin'] = self._imported_pin(renderer.images['hair-front'])
         self.parts['ahoge']=(renderer.images['ahoge'],[(399-363)/87,(165-70)/97],[(447-363)/87,(95-70)/97])
+
+    @staticmethod
+    def _imported_pin(fringe):
+        # Trace the outside of the knot and tassel in the original 348x385
+        # fringe atlas. Keep the ink and shading at the same scale as the eyes.
+        path = QPainterPath(QPointF(317, 93))
+        for curve in ((301,78,282,82,279,102), (262,102,254,123,267,139),
+                      (259,156,278,173,296,162), (301,172,313,174,320,167),
+                      (316,176,313,180,317,185), (311,200,315,211,315,220),
+                      (307,222,309,232,313,235), (309,248,305,271,308,290),
+                      (313,294,325,294,330,290), (329,264,326,246,321,236),
+                      (330,233,329,222,322,219), (323,198,327,176,325,162),
+                      (342,161,351,147,345,128), (342,121,343,117,341,110),
+                      (339,98,330,91,317,93)):
+            path.cubicTo(*curve)
+        path.closeSubpath()
+        crop = QImage(92, 215, QImage.Format.Format_ARGB32_Premultiplied)
+        crop.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(crop)
+        painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        painter.translate(-257, -80)
+        painter.setClipPath(path)
+        painter.drawImage(QRectF(0, 0, 348, 385), fringe)
+        painter.end()
+        return crop, ((305-257)/92, (128-80)/215), ((319-257)/92, (291-80)/215)
 
     def frame(self,name):
         if name not in self.frames:self.frames[name]=HeadFrame(self.renderer,self.spec['cores'][name])
@@ -322,7 +359,7 @@ class LayeredHead:
                     x,y,w,h=[lerp(x,y,t) for x,y in zip(a,b)]
                     rect=[(x-box[0])/box[2]*230,(y-box[1])/box[3]*150,w/box[2]*230,h/box[3]*150]
                 decor[kind].append(rect if kind=='blush' else rect[:2])
-        return {'box':box,'features':features,'eyeOpacity':opacities,'winkEye':int(opacities[1]>opacities[0]),**decor}
+        return {'box':box,'features':features,'fitMouth':bool(first.face and first.face.get('oneEye')),'eyeOpacity':opacities,'winkEye':int(opacities[1]>opacities[0]),**decor}
 
     def _skin(self,painter,first,second,t,project):
         self._hair(painter,first,second,t,project,zones=(1,3))
@@ -339,30 +376,72 @@ class LayeredHead:
         a=ux*ux+uy*uy*width;b=ux*uy*(1-width);d=uy*uy+ux*ux*width
         m11=scale*(c*a-s*b);m12=scale*(s*a+c*b);m21=scale*(c*b-s*d);m22=scale*(s*b+c*d)
         transform=QTransform(m11,m12,m21,m22,root[0]-m11*sx-m21*sy,root[1]-m12*sx-m22*sy)
-        painter.save();painter.setTransform(transform,True);painter.drawImage(0,0,image);painter.restore()
+        painter.save();painter.setTransform(transform,True);self.renderer._draw_texture(painter,[0,0,w,h],image);painter.restore()
+
+    def _imported_quarter(self, painter, pose, neck, project):
+        """Use the authored quarter-view face, expression layers and fringe together."""
+        from .raster_mesh import draw_mesh
+
+        renderer = self.renderer
+        tile = QImage(700, 620, QImage.Format.Format_ARGB32_Premultiplied)
+        tile.fill(Qt.GlobalColor.transparent)
+        source = QPainter(tile)
+        source.setRenderHints(painter.renderHints())
+        source.translate(-100, -40)
+        for name in ('ear-far', 'ear-near', 'face', '@eyes', 'horns', 'hair-front', 'ahoge', '@lashes'):
+            if name.startswith('@'):
+                source.drawImage(QRectF(270, 315, 230, 150), renderer._face(pose, name == '@lashes'))
+            else:
+                renderer._draw_texture(source, renderer.parts[name]['box'], renderer.images[name])
+        source.end()
+        pivots = {**renderer.pivots, **renderer.rigs.get(pose.view, ({}, {}))[0].get('pivots', {})}
+        painter.save()
+        renderer._joint(painter, 'upper', pose, pivots)
+        painter.translate(neck[0] - NECK[0], neck[1] - NECK[1])
+        renderer._joint(painter, 'head', replace(pose, transforms={'head': pose.transforms['head']}), {'head': NECK})
+        if abs(pose.head_pitch) + abs(pose.head_yaw) > .0001:
+            draw_mesh(painter, tile, [100, 40, 700, 620], project, columns=12, rows=16)
+        else:
+            painter.drawImage(QPointF(100, 40), tile)
+        painter.restore()
 
     def draw(self,painter,pose,angle,target_neck):
         # Keep complete native hair/skin material together. The rejected
         # intermediate surface stretched curls and separated the fringe.
         native=min(self.choices,key=lambda name:abs((self.choices[name]-angle+180)%360-180))
-        angle=self.choices[native];first=second=self.frame(native);t=0.
+        angle = self.choices[native]
         pa,pb,pt=self.renderer._neighbors(angle)
         def project(point):
             a=head_point(point,NECK,[190,65,470,475],pose.head_pitch,pose.head_yaw,pa)
             b=head_point(point,NECK,[190,65,470,475],pose.head_pitch,pose.head_yaw,pb)
             return tuple(lerp(x,y,pt) for x,y in zip(a,b))
-        neutral=lambda point:point
-        material=self.hair_cache.get(angle)
+        if native == 'front-left' and pose.view == 'front-left':
+            self._imported_quarter(painter, pose, target_neck, project)
+            return
+        first = self.frame(native)
+        material = self.hair_cache.get(angle)
         if material is None:
-            clip=self._skin_clip(first,second,t,neutral)
-            hair=QImage(700,620,QImage.Format.Format_ARGB32_Premultiplied);hair.fill(Qt.GlobalColor.transparent)
-            hp=QPainter(hair);hp.setRenderHints(painter.renderHints());hp.translate(-100,-40)
-            hp.drawImage(QRectF(*first.box),first.image);hp.end()
-            skin=QImage(hair.size(),hair.format());skin.fill(Qt.GlobalColor.transparent)
-            material=hair,skin,clip,self._layout(first,first,0),None
-            if len(self.hair_cache)>=16:del self.hair_cache[next(iter(self.hair_cache))]
-            self.hair_cache[angle]=material
-        hair,skin,clip,layout,foreground=material
+            hair = QImage(700, 620, QImage.Format.Format_ARGB32_Premultiplied)
+            hair.fill(Qt.GlobalColor.transparent)
+            hp = QPainter(hair)
+            hp.setRenderHints(painter.renderHints())
+            hp.translate(-100, -40)
+            hp.drawImage(QRectF(*first.box), first.image)
+            hp.end()
+            layout = self._layout(first, first, 0)
+            mask = None
+            if first.skin_mask is not None:
+                x, y, w, h = layout['box']
+                mask = QImage(int(w), int(h), hair.format())
+                mask.fill(Qt.GlobalColor.transparent)
+                mp = QPainter(mask)
+                mp.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+                mp.translate(-x, -y)
+                mp.drawImage(QRectF(*first.box), first.skin_mask)
+                mp.end()
+            material = hair, layout, mask
+            self.hair_cache[angle] = material
+        hair, layout, mask = material
         painter.save();pivots={**self.renderer.pivots,**self.renderer.rigs.get(pose.view,({},{}))[0].get('pivots',{})}
         self.renderer._joint(painter,'upper',pose,pivots)
         painter.translate(target_neck[0]-425,target_neck[1]-460)
@@ -387,18 +466,23 @@ class LayeredHead:
         pin_facing=math.cos(math.radians(angle-45))
         def pin():
             self._part(painter,'hairpin',self.path(angle,'hairpin','attachmentOffset'),self.path(angle,'hairpin','tipOffset'),project,abs(pin_facing))
-        if pin_facing<0:pin()
-        surface=hair.copy()
-        sp=QPainter(surface);sp.setRenderHints(painter.renderHints());sp.translate(-100,-40)
-        if foreground is not None:
-            sp.drawImage(QPointF(100,40),foreground);sp.drawImage(QPointF(100,40),skin)
-        sp.save();sp.setClipPath(clip,Qt.ClipOperation.IntersectClip)
+        surface = hair
         from .raster_mesh import draw_mesh
-        for lashes in (False,True):
-            image=self.renderer._face(pose,lashes,False,layout)
-            sp.drawImage(QRectF(*layout['box']),image)
-        sp.restore()
-        sp.end()
+        if mask is not None:
+            x, y, w, h = layout['box']
+            features = QImage(mask.size(), hair.format())
+            features.fill(Qt.GlobalColor.transparent)
+            fp = QPainter(features)
+            fp.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            for lashes in (False, True):
+                fp.drawImage(QRectF(0, 0, w, h), self.renderer._face(pose, lashes, False, layout))
+            fp.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+            fp.drawImage(0, 0, mask)
+            fp.end()
+            surface = hair.copy()
+            sp = QPainter(surface)
+            sp.drawImage(QPointF(x - 100, y - 40), features)
+            sp.end()
         if abs(pose.head_pitch)+abs(pose.head_yaw)>.0001:
             projected=QImage(700,620,QImage.Format.Format_ARGB32_Premultiplied);projected.fill(Qt.GlobalColor.transparent)
             hp=QPainter(projected);hp.setRenderHints(painter.renderHints());hp.translate(-100,-40)
@@ -409,13 +493,23 @@ class LayeredHead:
             lp=QPainter(layer);lp.setRenderHints(painter.renderHints());lp.translate(-100,-40);appendage(name,lp)
             depth=math.sin(math.radians(angle))*(1 if name.endswith('Left') else -1)
             hidden=smooth(-depth/.24)
-            lp.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut);lp.setOpacity(hidden)
-            lp.drawImage(QPointF(100,40),surface);lp.end();painter.drawImage(QPointF(100,40),layer)
-        # Near roots are buried by the same scalp material, without redrawing
-        # the whole head over the appendage.
-        for name in ('hornLeft','hornRight','earLeft','earRight'):
-            root=project(self.path(angle,name,'attachmentOffset'));painter.save()
-            path=QPainterPath();path.addEllipse(QRectF(root[0]-19,root[1]-12,38,26))
-            painter.setClipPath(path,Qt.ClipOperation.IntersectClip);painter.drawImage(QPointF(100,40),surface);painter.restore()
+            if hidden:
+                lp.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
+                lp.setOpacity(hidden)
+                lp.drawImage(QPointF(100,40), surface)
+                lp.setOpacity(1.)
+            # Bury only the base along the appendage axis. A fixed scalp
+            # ellipse used to stamp a circular patch through the inner ear.
+            root = project(self.path(angle, name, 'attachmentOffset'))
+            tip = project(self.path(angle, name, 'tipOffset'))
+            depth_fraction = .15 if name.startswith('ear') else .075
+            end = tuple(a + (b-a)*depth_fraction for a, b in zip(root, tip))
+            seam = QLinearGradient(QPointF(*root), QPointF(*end))
+            seam.setColorAt(0, QColor(255, 255, 255, 0))
+            seam.setColorAt(1, QColor('white'))
+            lp.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+            lp.fillRect(QRectF(100, 40, 700, 620), seam)
+            lp.end()
+            painter.drawImage(QPointF(100,40),layer)
         if pin_facing>=0:pin()
         painter.restore()

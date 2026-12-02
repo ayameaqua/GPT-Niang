@@ -64,31 +64,24 @@ def head_point(point, neck, box, pitch, yaw, view):
     if abs(pitch)+abs(yaw)<1e-8:
         return tuple(point)
     x, y = point; nx, ny = neck
-    direction = -1 if view in ('left','front-left','back-left') else 1
-    if view in ('left','right'):
-        angle = math.radians(pitch*direction)
-        xx, yy = rotate((x-nx, y-ny), angle)
-        bx,by,bw,bh=box
-        forward=max(0.,min(1.,(x-nx)*direction/(bw*.45)))
-        depth=bw*.22*max(0.,1-((y-(by+bh*.65))/(bh*.38))**2)**2*forward
-        q=math.radians(yaw)
-        return nx+xx*math.cos(q)+depth*math.sin(q), ny+yy
     bx, by, bw, bh = box
-    cx = bx+bw*.5
-    # A C1 rounded depth cap keeps the face-to-hair boundary fold-free. The
-    # neck itself is a separate body-owned layer, rather than face pixels.
-    u = (x-cx)/(bw*.48)
-    ramp=min(1.,max(0.,(y-by-bh*.24)/(bh*.24)))
-    ramp=ramp*ramp*(3-2*ramp)
-    depth=bw*.27*max(0,1-u*u)**2*ramp-bw*.045*(1-ramp)
+    dx, dy = x - nx, y - ny
+    theta = math.radians(VIEW_ANGLES[view])
+    forward_x, forward_z = -math.sin(theta), math.cos(theta)
+    # Depth of the visible cap relative to the neck. The jaw converges
+    # smoothly on the pivot, so pitching never pulls the head off its neck.
+    u = (x - (bx + bw * .5)) / (bw * .48)
+    ramp = max(0., min(1., (y - by - bh*.24) / (bh*.24)))
+    ramp = ramp*ramp*(3 - 2*ramp)
+    depth = bw * (.27 * max(0., 1-u*u)**2 * ramp - .045 * (1-ramp))
+    distance = min(1., math.hypot(dx, dy) / 60.)
+    depth *= distance*distance*(3 - 2*distance)
+
     p, q = math.radians(pitch), math.radians(yaw)
-    # Existing three-quarter views already contain a yaw; limit the additional
-    # surface turn, rather than replacing them with a second head silhouette.
-    if view in ('front-left','front-right'):
-        depth *= .85
-    xx = nx+(x-nx)*math.cos(q)+depth*math.sin(q)
-    yy = ny+(y-ny)*math.cos(p)+depth*math.sin(p)
-    return xx, yy
+    sagittal = dx * forward_x + depth * forward_z
+    change = sagittal * (math.cos(p) - 1) - dy * math.sin(p)
+    px, pz = dx + change * forward_x, depth + change * forward_z
+    return nx + px * math.cos(q) + pz * math.sin(q), ny + dy * math.cos(p) + sagittal * math.sin(p)
 
 
 VIEW_ANGLES = {'front':0,'front-left':45,'left':90,'back-left':135,

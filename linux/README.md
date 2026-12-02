@@ -117,4 +117,6 @@ linux/.venv/bin/python linux/tests/kwin_probe.py --pid PET_PID --move 300 120
 
 2026-10-31 视觉专项审查已确认模型缺陷，当前原型未通过造型与绑定验收；详细问题、证据及修复交接见[审查索引](docs/model-review/README.md)。
 
+[最新模型修复与前后动图](docs/model-review/PASS4-FIXES.md)涵盖侧脸、回眸、侧后与背面尾巴、点头、跳跃和走跑。可在模型预览中切换八个朝向复现。
+
 2026-11-01 补充[尾巴与骨骼动作修复](docs/model-review/PASS3-FIXES.md)：固定颈点俯仰、腿部IK和起落阶段、尾链接地与取消状态。运行版保留原生方向帧；连续转身和完整模型V1仍未验收。

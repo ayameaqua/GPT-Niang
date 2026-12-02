@@ -232,7 +232,13 @@ class ResourceTests(unittest.TestCase):
             for item in (controller,preview): item.setWidth(320);item.setHeight(320)
             preview.follow=controller; controller.setPaused(True)
             before=hashlib.sha256(preview.frame.constBits()).hexdigest()
-            controller.setExpression('happy')
+            preview.setWidth(430);preview.setHeight(430)
+            controller.sampleWidth=430
+            with patch.object(controller.renderer, 'render', wraps=controller.renderer.render) as compose:
+                controller.setExpression('happy')
+            self.assertEqual(compose.call_count,1)
+            self.assertEqual(controller.frame.width(),430)
+            self.assertEqual(preview.frame.cacheKey(),controller.frame.cacheKey())
             self.assertNotEqual(before,hashlib.sha256(preview.frame.constBits()).hexdigest())
             preview.active=False
             self.assertEqual(controller.expression,'happy'); self.assertTrue(controller.paused)

@@ -42,6 +42,7 @@ class DragonRenderer:
         self.texture_cache = {}
         self.face_masks = {}
         self.tail_skins={}
+        self.turning_tail = None
         self.extension_directory = LINUX_ROOT / "models/dragon"
         self.puppet={};self.puppet_images={}
         self.head_frames={}
@@ -49,12 +50,20 @@ class DragonRenderer:
         if puppet.exists():
             self.puppet=json.loads(puppet.read_text())
             textures={f'tail@{v}':spec for v,spec in self.puppet['tailViews'].items()}
+            tail_textures = {}
             for key,spec in textures.items():
                 source=(self.extension_directory/spec['src']).resolve()
                 if not source.is_relative_to(self.extension_directory.resolve()):raise ValueError('无效的骨架贴图路径')
-                im=QImage(str(source))
-                if im.isNull() or max(im.width(),im.height())>4096:raise ValueError('无效的骨架贴图')
-                self.puppet_images[key]=im
+                material = (source, spec.get('flipX', False))
+                if material not in tail_textures:
+                    image = QImage(str(source))
+                    if image.isNull() or max(image.width(), image.height()) > 4096:
+                        raise ValueError('无效的骨架贴图')
+                    tail_textures[material] = image.flipped(Qt.Orientation.Horizontal) if material[1] else image
+                self.puppet_images[key] = tail_textures[material]
+            from .tail_turn import TurningTail
+            if (self.extension_directory / 'turn-tail.json').exists():
+                self.turning_tail = TurningTail(self.extension_directory, self.puppet['tailViews'])
             for name,spec in self.puppet.get('headTurns',{}).items():
                 source=(self.extension_directory/spec['src']).resolve()
                 if not source.is_relative_to(self.extension_directory.resolve()):raise ValueError('无效的中间头图路径')
@@ -132,6 +141,23 @@ class DragonRenderer:
             if im.isNull() or max(im.width(), im.height()) > 4096:
                 raise ValueError("无效的视角图片")
             images[part["id"]] = self._region_image(im,part)
+            if 'liningPolygonPx' in part:
+                lining_path = QPainterPath()
+                lining_path.addPolygon(QPolygonF([QPointF(*point) for point in part['liningPolygonPx']]))
+                lining = QImage(im.size(), QImage.Format.Format_ARGB32_Premultiplied)
+                lining.fill(Qt.GlobalColor.transparent)
+                lp = QPainter(lining)
+                lp.setClipPath(lining_path)
+                lp.drawImage(0, 0, im)
+                lp.end()
+                outer = im.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+                op = QPainter(outer)
+                op.setClipPath(lining_path)
+                op.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
+                op.fillRect(outer.rect(), Qt.GlobalColor.transparent)
+                op.end()
+                images[part['id'] + '#lining'] = lining
+                images[part['id']] = outer
             arm=part.get('articulation')
             if arm is not None:
                 if not isinstance(arm,dict) or set(arm.get('segments',{}))!={'upper','forearm','hand','point'}:
@@ -396,6 +422,11 @@ class DragonRenderer:
                         painter.drawEllipse(QRectF(270+x,315+y,w,h));painter.restore()
             mx,my,mw,mh = features["mouth"]["box"]
             mouth_x,mouth_y = mx+mw/2,my+mh/2
+            painter.save()
+            if layout.get('fitMouth'):
+                painter.translate(mouth_x, mouth_y)
+                painter.scale(min(1., mw / 7.), min(1., mh / 4.))
+                painter.translate(-mouth_x, -mouth_y)
             if face=='pout' and pose.speech<.08:
                 painter.setPen(QPen(INK,1.8));painter.setBrush(QColor('#e6a5b7'))
                 path=QPainterPath(QPointF(mouth_x-4,mouth_y));path.quadTo(QPointF(mouth_x+6,mouth_y-5),QPointF(mouth_x+3,mouth_y))
@@ -418,6 +449,7 @@ class DragonRenderer:
                     self._line(painter,[(mouth_x-5,mouth_y+4),(mouth_x,mouth_y-2),(mouth_x+5,mouth_y+4)],1.8)
             else:
                 draw_feature("mouth")
+            painter.restore()
             if face in ("sad", "cry"):
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(QColor(125, 192, 230, 175))
@@ -628,19 +660,18 @@ class DragonRenderer:
         return True
 
     def _render_tail(self,painter,pose,foreground=False):
-        painter.setOpacity(painter.opacity()*(1-smooth((pose.turn_tail-.98)/.02)))
-        if foreground and pose.turn_tail>=.25:return
-        spec=self.puppet['tailViews'][pose.view]
-        rest,posed=self._tail_geometry(pose)
-        skin=self.tail_skins.get(pose.view)
-        if skin is None:
-            skin=TailSkin(self.puppet_images[f'tail@{pose.view}'],[spec[k] for k in ('rootUV','midUV','lowUV','thinUV','leafBaseUV','tipUV')],resolution=256 if pose.view=='back' else 128)
-            self.tail_skins[pose.view]=skin
+        spec = self.puppet['tailViews'][pose.view]
+        rest, posed = self._tail_geometry(pose)
+        if self.turning_tail and pose.tail_heading is not None:
+            transition = self.turning_tail.transition(*self._neighbors(pose.tail_heading))
+            if transition is not None:
+                self.turning_tail.draw(painter, transition, posed, self._mix)
+                return
+        skin = self._tail_skin(pose.view)
         mapper=self._tail_mapping(pose,rest,posed,skin,spec['box'])
         image=self.puppet_images[f'tail@{pose.view}']
         if foreground:image=self._tail_foreground(pose.view,image)
-        if foreground:painter.setOpacity(painter.opacity()*(1-smooth(pose.turn_tail/.25)))
-        draw_mesh(painter,image,spec['box'],mapper,columns=16 if pose.view=='back' else 8,rows=24 if pose.view=='back' else 12)
+        draw_mesh(painter,image,spec['box'],mapper,columns=9,rows=14)
 
     def _tail_foreground(self,view,image):
         key=f'tail-foreground@{view}'
@@ -660,43 +691,64 @@ class DragonRenderer:
         p.setClipPath(path);p.drawImage(0,0,image);p.end()
         self.puppet_images[key]=result;return result
 
+    def _tail_rest(self, view):
+        spec = self.puppet['tailViews'][view]
+        x, y, w, h = spec['box']
+        return [(x + spec[k][0] * w, y + spec[k][1] * h)
+                for k in ('rootUV', 'midUV', 'lowUV', 'thinUV', 'leafBaseUV', 'tipUV')]
+
+    def _turning_tail(self, heading):
+        first, second, mix = self._neighbors(heading)
+        a, b = self._tail_rest(first), self._tail_rest(second)
+        transition = self.turning_tail and self.turning_tail.transition(first, second, mix)
+        if transition is not None:
+            return self.turning_tail.nodes(transition)
+        return [(ax+(bx-ax)*mix, ay+(by-ay)*mix) for (ax,ay),(bx,by) in zip(a,b)]
+
     def _tail_geometry(self,pose):
-        spec=self.puppet['tailViews'][pose.view];x,y,w,h=spec['box']
-        rest=[(x+spec[k][0]*w,y+spec[k][1]*h) for k in ('rootUV','midUV','lowUV','thinUV','leafBaseUV','tipUV')]
+        rest = self._tail_rest(pose.view)
+        guide = rest if pose.tail_heading is None else self._turning_tail(pose.tail_heading)
         pivots={**self.pivots,**self.rigs.get(pose.view,({},{}))[0].get('pivots',{})}
         matrix=QTransform();self._joint(matrix,'upper',pose,pivots)
         angle=VIEW_ANGLES[pose.view] if pose.camera_angle is None else pose.camera_angle
-        attachment=coccyx_point(angle,pose.seat)
+        attachment=coccyx_point(pose.tail_heading if pose.tail_heading is not None else angle, pose.seat)
         root=matrix.map(QPointF(*attachment));delta=(root.x()-rest[0][0],root.y()-rest[0][1])
         lengths=[0.]
         for a,b in zip(rest,rest[1:]):lengths.append(lengths[-1]+math.dist(a,b))
         posed=[(root.x(),root.y())]
         crouch=smooth(max(0.,delta[1])/180.)
-        outward=1 if rest[-2][0]>=rest[0][0] else -1
-        for i,(a,b) in enumerate(zip(rest[:-2],rest[1:-1])):
-            t=lengths[i+1]/lengths[-2];angle=math.atan2(b[1]-a[1],b[0]-a[0])
-            if i<2:
-                target=(0. if i==0 else .3) if outward>0 else (math.pi if i==0 else math.pi-.3)
-                angle+=((target-angle+math.pi)%(2*math.pi)-math.pi)*crouch
-            angle+=math.sin(pose.time*2.4-t*3.7)*(.7+pose.tail_energy)*t*t*.025
-            length=math.dist(a,b)
-            posed.append((posed[-1][0]+math.cos(angle)*length,posed[-1][1]+math.sin(angle)*length))
-        leaf=rotate((rest[-1][0]-rest[-2][0],rest[-1][1]-rest[-2][1]),
-                    math.radians(math.sin(pose.time*2.4-3.7)*(.7+pose.tail_energy)*2))
-        posed.append((posed[-1][0]+leaf[0],posed[-1][1]+leaf[1]))
-        if pose.turn_tail:
-            hidden=[(root.x()+i*2,root.y()+i*8) for i in range(len(posed))]
-            posed=[tuple(a+(b-a)*pose.turn_tail for a,b in zip(point,target)) for point,target in zip(posed,hidden)]
-        posed=self._ground_tail(pose,rest,posed)
+        outward=1 if guide[-2][0]>=guide[0][0] else -1
+        # A lateral wag projects out of the picture plane near a side switch.
+        lateral = max(-1., min(1., (guide[-1][0] - guide[0][0]) / 100.))
+        def deflection(position):
+            # Rotation of each bone in the image plane. The tip lags behind
+            # the base and trails a moving pelvis during takeoff and landing.
+            wave = math.sin(pose.time * 2.4 - position * 2.2)
+            swing = (.13 + .06 * pose.tail_energy) * wave
+            drag = pose.tail_drag * .32 - pose.turn_sweep * .15
+            return lateral * position * (swing + drag * position)
+
+        for i, (a, b) in enumerate(zip(guide, guide[1:])):
+            t = lengths[i + 1] / lengths[-1]
+            angle = math.atan2(b[1] - a[1], b[0] - a[0])
+            if i < 2:
+                target = (0. if i == 0 else .3) if outward > 0 else (math.pi if i == 0 else math.pi - .3)
+                angle += ((target - angle + math.pi) % (2 * math.pi) - math.pi) * crouch
+            angle += deflection(t)
+            length = math.dist(a, b)
+            posed.append((posed[-1][0] + math.cos(angle) * length,
+                          posed[-1][1] + math.sin(angle) * length))
+        posed = self._ground_tail(pose, rest, posed)
         return rest,posed
 
     def _tail_skin(self,view):
-        skin=self.tail_skins.get(view)
-        if skin is None:
-            spec=self.puppet['tailViews'][view]
-            skin=TailSkin(self.puppet_images[f'tail@{view}'],[spec[k] for k in ('rootUV','midUV','lowUV','thinUV','leafBaseUV','tipUV')],resolution=256 if view=='back' else 128)
-            self.tail_skins[view]=skin
-        return skin
+        spec = self.puppet['tailViews'][view]
+        image = self.puppet_images[f'tail@{view}']
+        nodes = tuple(tuple(spec[key]) for key in ('rootUV', 'midUV', 'lowUV', 'thinUV', 'leafBaseUV', 'tipUV'))
+        key = (image.cacheKey(), nodes)
+        if key not in self.tail_skins:
+            self.tail_skins[key] = TailSkin(image, nodes)
+        return self.tail_skins[key]
 
     def _ground_tail(self,pose,rest,posed):
         skin=self._tail_skin(pose.view);x,y,w,h=self.puppet['tailViews'][pose.view]['box']
@@ -768,6 +820,10 @@ class DragonRenderer:
                 swing=max(-state.get('y',0) for state in pose.legs.values())
                 front=425+forward*100
                 yy-=swing*.55*hem_weight*math.exp(-((x-front)/145)**2)
+            if pose.tail_drag:
+                # The free hem trails the accelerating body. Keep the last
+                # few units clear of the ground as the landing settles.
+                yy += min(18 * pose.tail_drag, max(0., 969 - pose.root_y - yy)) * hem_weight
             return xx+spread+sway,yy
         active=pose.motion in ('walk','run','dance')
         draw_mesh(painter,image,part['box'],mapping,columns=5 if active else 2,rows=16)
@@ -868,7 +924,7 @@ class DragonRenderer:
         """Keep the rear-quarter body while the head turns over its shoulder."""
         current={**self.pivots,**data.get('pivots',{})}
         choices=(pose.view,'left','front-left') if pose.view=='back-left' else (pose.view,'right','front-right')
-        self._render_view(painter,replace(pose,look_back=0),scope='rear-base')
+        self._render_view(painter,pose,scope='rear-base')
         start=pose.camera_angle if pose.camera_angle is not None else VIEW_ANGLES[pose.view];direction=-1 if pose.view=='back-left' else 1
         self._render_head_at_angle(painter,replace(pose,look_back=0),start+direction*90*pose.look_back,current['head'])
 
@@ -993,6 +1049,10 @@ class DragonRenderer:
         # do not use sleeve length as the shoulder-to-hand lever.
         expanded=[]
         for part in layers:
+            if 'liningPolygonPx' in part:
+                # The pleats under the apron pass behind the shins. The two
+                # depth layers use exactly the same cloth map along their seam.
+                expanded.append({**part, 'id':part['id'] + '#lining', 'z':2.3})
             if part.get('articulation'):
                 for segment,z in (('upper',part['z']),('forearm',19),('hand',19.1)):
                     expanded.append({**part,'armSegment':segment,'z':z})
@@ -1012,6 +1072,9 @@ class DragonRenderer:
                 expanded.append(part)
         layers=expanded
         face = data.get("face")
+        if pose.look_back and pose.view in ('back-left','back-right'):
+            x, y = pivots['head']
+            layers.append(dict(id='@neck', parent='upper', box=[x-43, y-42, 72, 85], z=3.9))
         if data.get("sourceNeck"):
             layers.append(dict(id="@neck",parent="upper",box=self.parts["neck"]["box"],z=7))
         if face:
@@ -1043,6 +1106,8 @@ class DragonRenderer:
             if part.get('restRotation'):
                 x,y=pivots[part['parent']];painter.translate(x,y);painter.rotate(part['restRotation']);painter.translate(-x,-y)
             if part["id"] == "@neck":
+                if pose.look_back:
+                    painter.setOpacity(smooth(pose.look_back/.35))
                 painter.drawImage(QRectF(*part["box"]),self.images["neck"])
             elif part["id"].startswith("@"):
                 x,y,w,h = part["box"]
@@ -1065,7 +1130,14 @@ class DragonRenderer:
                     clip=QPainterPath(); clip.addRect(QRectF(0,0,1024,1024))
                     hole=QPainterPath(); hole.addEllipse(QRectF(*part["cutout"]))
                     painter.setClipPath(clip.subtracted(hole),Qt.ClipOperation.IntersectClip)
-                self._mesh(painter,images[part["id"]],part["box"],pose.cloth if part.get('cloth') else pose.hair,part.get("warpStart",0))
+                box = part['box']
+                warp = pose.cloth if part.get('cloth') else pose.hair
+                if part.get('flipX'):
+                    x, y, w, h = box
+                    painter.translate(x + w, y)
+                    painter.scale(-1, 1)
+                    box, warp = [0, 0, w, h], -warp
+                self._mesh(painter, images[part['id']], box, warp, part.get('warpStart', 0))
             else:
                 if part.get("flipX"):
                     x,y,w,h = part["box"]

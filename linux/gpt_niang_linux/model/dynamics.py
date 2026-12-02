@@ -43,7 +43,13 @@ def perform(pose,elapsed,duration,carry,seat,listening=False):
     if a in ('nod','shake','look'):
         tr['head'].pop('x',None);tr['head'].pop('y',None);tr['head'].pop('sy',None)
         tr['head']['a']=0.
-        if a=='nod':pose.head_pitch=12*math.sin(p*math.pi)**2*env
+        if a == 'nod':
+            # Lift slightly before the downbeat, pause at the bottom, then
+            # recover. The eyes lead the head and the neck stays attached.
+            down = smooth((p - .13) / .27) * (1 - smooth((p - .53) / .38))
+            prepare = math.sin(math.pi * min(1., p / .22)) ** 2
+            pose.head_pitch = 15 * down - 3 * prepare
+            pose.gaze = (pose.gaze[0], max(-1., min(1., pose.gaze[1] + .45 * down)))
         elif a=='shake':pose.head_yaw=math.sin(p*2*math.pi)*11*env
         else:
             pose.head_yaw=math.sin(p*2*math.pi)*10*env
@@ -69,8 +75,9 @@ def perform(pose,elapsed,duration,carry,seat,listening=False):
             pose.root_x=math.sin(p*math.pi)*24
             pose.root_angle=math.sin(math.pi*u)*13 if pose.airborne else 0.
         lift=(66 if a!='hop' else 24)*math.sin(math.pi*u) if pose.airborne else 0.
-        for node in pose.legs:
-            pose.legs[node]={'x':direction*lift*.3,'y':-lift,'foot':-side*12*flight}
+        for node, tuck in (('legFar', .76), ('legNear', 1.14)):
+            pose.legs[node] = {'x': -direction * lift * .42 * tuck,
+                               'y': -lift * tuck, 'foot': -side * 16 * flight * tuck}
         for node,sign in (('armFar',1),('armNear',-1)):
             tr[node]['a']=sign*(50*flight-14*crouch/48)
         pose.tail_energy=1.4*flight+.6*crouch/48
@@ -92,7 +99,9 @@ def perform(pose,elapsed,duration,carry,seat,listening=False):
             u=max(0.,min(1.,(cycle-stance)/(1-stance)))
             swing=math.sin(math.pi*u)
             height=(88 if a=='run' else 42 if a=='walk' else 58)*swing*env
-            stride=(45 if a=='run' else 29)*math.sin(2*math.pi*u)*env
+            # Collect the swing foot behind the hip and present the toe
+            # forward once before contact; both ends meet the planted sole.
+            stride = (65 if a == 'run' else 40) * -math.sin(2*math.pi*u) * env
             pose.legs[node]={'x':direction*stride-pose.root_x,'y':-height,'foot':side*(18 if a=='run' else 9)*swing*env}
             contacts.append(contact)
         pose.contacts=tuple(contacts)
@@ -106,6 +115,7 @@ def perform(pose,elapsed,duration,carry,seat,listening=False):
         if a=='dance':
             tr['upper']['a']=stride*6
             pose.head_yaw=-stride*5
+            tr['head']['a'] = -stride * 7
         pose.cloth+=math.sin(phase*2*math.pi-.7)*(14 if a=='run' else 9)*env
     elif a=='land':
         pose.root_y=0.

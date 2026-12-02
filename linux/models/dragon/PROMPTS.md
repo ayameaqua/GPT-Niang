@@ -100,3 +100,14 @@ Use case: precise-object-edit. Make ONE isolated production cutout of ONLY the t
 | revision-5/hairpin、ear-back | 独立发饰和耳背材质；提示词同名；原生角耳轮廓从本机导入PNG只读引用，耳背按相同alpha轮廓取色 |
 
 卷发独立束和共享衣物表面的试验没有通过视觉审查，不作为运行素材发布。颈块／后发的alpha裁区是运行时分层处理，原始生成PNG保持原样；不执行Coopanion脚本。详见[本轮记录](../../docs/model-review/PASS3-FIXES.md)与[来源限制](NOTICE.md)。
+
+
+## 第四轮侧脸底图
+
+以左前侧角色形象为参考，先制作没有五官、耳角和长发的左侧头部，再以通过初选的正侧面作为另两个角度的共同参考。三个角度都使用实时五官。提示词与生成的原始 PNG 同名保存在制作目录。
+
+- [90° 正侧面](source/revision-7/left-prompt.txt)
+- [67.5° 前侧过渡](source/revision-7/left67-prompt.txt)
+- [112.5° 后侧过渡](source/revision-7/left112-prompt.txt)
+
+两张尾巴转面材质由已有尾图依照标记截面重新采样。纹理与几何可通过 `linux/tools/assemble_dragon.py` 重建。

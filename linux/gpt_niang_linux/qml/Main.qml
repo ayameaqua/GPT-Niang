@@ -190,6 +190,7 @@ Window {
         DragonModel {
             id: dragon
             objectName: "dragonRenderer"
+            sampleWidth: modelPreview.sampleWidth
             anchors.fill: parent
             active: petWindow.modelActive || (petWindow.previewVisible && available)
             visible: petWindow.modelActive

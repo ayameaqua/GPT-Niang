@@ -13,6 +13,7 @@ from pathlib import Path
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QBitmap,QColor,QImage,QLinearGradient,QPainter,QPainterPath,QPen,QPolygonF,QRegion,QTransform
 
+from .turn_surface import PaintStack, TurnSurfaces, WORLD, semantic
 from .assets import validate_model
 from .motion import HAND_GESTURES, smooth
 from .articulation import arm_chain
@@ -45,6 +46,8 @@ class DragonRenderer:
         self.turning_tail = None
         self.extension_directory = LINUX_ROOT / "models/dragon"
         self.puppet={};self.puppet_images={}
+        registration = self.extension_directory / 'turn-fields.npz'
+        self.turn_surfaces = TurnSurfaces(registration) if registration.exists() else None
         self.head_frames={}
         puppet=self.extension_directory/'puppet.json'
         if puppet.exists():
@@ -552,15 +555,18 @@ class DragonRenderer:
 
     def render(self, pose, width=384, height=None, debug=False):
         height = width if height is None else height
-        # Authored direction frames preserve the character's silhouettes. Small
-        # pitch/yaw and all skeletal actions still deform within each frame.
-        # Continuous camera inbetweens require accepted, matching artwork.
-        if pose.blend_view and pose.view_mix>0:
-            view=pose.view if pose.view_mix<.5 else pose.blend_view
-            return self.render(replace(pose,view=view,blend_view='',view_mix=0,camera_angle=None),width,height,debug)
-        if pose.camera_angle is not None:
-            view=min(VIEW_ANGLES,key=lambda name:abs((VIEW_ANGLES[name]-pose.camera_angle+180)%360-180))
-            return self.render(replace(pose,view=view,camera_angle=None),width,height,debug)
+        heading = pose.camera_angle
+        if pose.blend_view:
+            start = VIEW_ANGLES[pose.view]
+            delta = (VIEW_ANGLES[pose.blend_view] - start + 180) % 360 - 180
+            heading = (start + delta * pose.view_mix) % 360
+        transition = None
+        if heading is not None:
+            a, b, t = self._neighbors(heading)
+            if self.turn_surfaces and t > 1e-7 and (a in self.rigs or a == 'front-left') and (b in self.rigs or b == 'front-left'):
+                transition = a, b, t
+            pose = replace(pose, view=a if t < .5 else b, tail_heading=heading, blend_view='', view_mix=0,
+                           camera_angle=heading if transition else None)
         image = QImage(max(1, int(width)), max(1, int(height)), QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(Qt.GlobalColor.transparent)
         painter = QPainter(image)
@@ -570,7 +576,13 @@ class DragonRenderer:
         painter.translate(*pose.root_anchor)
         painter.rotate(pose.root_angle)
         painter.translate(-pose.root_anchor[0], -pose.root_anchor[1])
-        if pose.view in self.rigs:
+        if transition:
+            a, b, t = transition
+            size = max(96, min(WORLD, math.ceil(max(width,height)*WORLD/DESIGN_SIZE)))
+            plates = [self.turn_stack(replace(pose,view=v),size) for v in (a,b)]
+            self.turn_surfaces.draw(painter, 'body.'+a, *plates, t)
+            self._render_head_at_angle(painter,pose,heading,self.pivots['head'])
+        elif pose.view in self.rigs:
             self._render_view(painter, pose)
         else:
             self._render_source(painter, pose)
@@ -584,6 +596,15 @@ class DragonRenderer:
                 painter.restore()
         painter.end()
         return image
+
+    def turn_stack(self, pose, size):
+        stack = PaintStack(size)
+        if pose.view in self.rigs:
+            self._render_view(None, pose, scope='rear-base', stack=stack)
+        else:
+            self._render_source(None, pose, scope='rear-base', stack=stack)
+        stack.finish_layer()
+        return stack
 
     def _sole(self,view,node):
         data=self.rigs.get(view,({},{}))[0];parts=data.get('parts',self.parts.values())
@@ -860,7 +881,7 @@ class DragonRenderer:
         else:draw_mesh(painter,image,[x,y,w,h],mapper,columns=12,rows=16)
         painter.restore()
 
-    def _render_source(self, painter, pose, scope='all'):
+    def _render_source(self, painter, pose, scope='all',stack=None):
         layers = [(part["z"], name, part) for name, part in self.parts.items()
                   if part["parent"] != "features" and name != "nose"]
         layers += [(20.5, "@eyes", {"parent": "head", "box": [270, 315, 230, 150]}),
@@ -873,6 +894,8 @@ class DragonRenderer:
         if self.puppet and scope in ('all','body','rear-base'):
             layers=[layer for layer in layers if layer[1]!='sit']
         for _, name, part in sorted(layers, key=lambda p: p[0]):
+            if stack is not None:
+                painter = stack.begin(semantic(part))
             painter.save()
             if name=='@projected-head':
                 self._render_projected_head(painter,pose);painter.restore();continue
@@ -896,7 +919,7 @@ class DragonRenderer:
                 painter.drawImage(QRectF(*part["box"]), self.images[name])
             painter.restore()
         # Status accents are independent of the expression atlas.
-        if scope in ('body','back-hair','all'):return
+        if scope in ('body','back-hair','all','rear-base'):return
         painter.save()
         self._joint(painter, "head", pose)
         painter.setPen(QPen(QColor("#8c76b7"), 3))
@@ -1036,7 +1059,7 @@ class DragonRenderer:
                 painter.translate(x+w,y);painter.scale(-1,1);x=y=0
             self._draw_texture(painter,[x,y,w,h],images[f'{part["id"]}#{name}']);painter.restore()
 
-    def _render_view(self, painter, pose, scope='all',rig_override=None):
+    def _render_view(self, painter, pose, scope='all',rig_override=None,stack=None):
         data, images = rig_override or self.rigs[pose.view]
         if scope=='all' and pose.look_back>0 and pose.view in ('back-left','back-right'):
             self._render_look_back(painter,pose,data)
@@ -1085,6 +1108,8 @@ class DragonRenderer:
             layers=[part for part in layers if self._in_scope(part,'rear-base')]
             layers.append(dict(id='@projected-head',parent='head',box=[0,0,1,1],z=18))
         for part in sorted(layers, key=lambda p: p["z"]):
+            if stack is not None:
+                painter = stack.begin(semantic(part))
             painter.save()
             painter.setOpacity(part.get("opacity",1))
             if part['id']=='@projected-head':

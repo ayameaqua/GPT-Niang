@@ -8,7 +8,7 @@
 
 ## 安装和启动
 
-需要 Python 3.10–3.15（含 venv）、Node.js 20+、Codex CLI、KDE Plasma 6 / Wayland，以及可用的 Codex ChatGPT 登录。首次安装需要联网下载 Qt wheel。Ubuntu 缺少 venv 时先安装 `python3-venv`。
+需要 Python 3.10–3.15（含 venv）、Node.js 20+、Codex CLI、KDE Plasma 6 / Wayland，以及可用的 Codex ChatGPT 登录。首次安装需要联网下载 Qt、NumPy 和 OpenCV 的 Python 包。Ubuntu 缺少 venv 时先安装 `python3-venv`。
 
 ```bash
 git clone https://github.com/ayameaqua/GPT-Niang.git
@@ -19,7 +19,7 @@ git switch linux/qt-wayland
 ./linux/run.sh
 ```
 
-`setup.sh` 只写项目自己的 `.venv/`；锁定 `PySide6-Essentials==6.12.0` 与 `shiboken6==6.12.0`。Essentials 已包含本项目需要的 Qt Quick、Controls、DBus、Test；不需要 WebEngine。`run.sh` 清除外来的 Qt 插件/库路径，避免系统 Qt 和 wheel 混用。路径包含空格时正常工作。
+`setup.sh` 只写项目自己的 `.venv/`；Qt 使用 `PySide6-Essentials==6.12.0` 与 `shiboken6==6.12.0`。模型转身使用 NumPy 与无 GUI 的 OpenCV，旧版安装更新后再运行一次 `./linux/setup.sh`。Essentials 已包含本项目需要的 Qt Quick、Controls、DBus、Test；不需要 WebEngine。`run.sh` 清除外来的 Qt 插件/库路径，避免系统 Qt 和 wheel 混用。路径包含空格时正常工作。
 
 安装器创建用户级 `org.gptniang.Linux.desktop`，应用菜单搜索 **GPT-Niang Linux** 即可启动。入口引用当前源码目录，之后不要移动或删除此目录；移动后重新安装入口。只安装桌面入口可省略 `--with-kwin-rules`，再按下文手动导入规则。没有配置登录自动启动。
 
@@ -117,6 +117,8 @@ linux/.venv/bin/python linux/tests/kwin_probe.py --pid PET_PID --move 300 120
 
 2026-10-31 视觉专项审查已确认模型缺陷，当前原型未通过造型与绑定验收；详细问题、证据及修复交接见[审查索引](docs/model-review/README.md)。
 
-[最新模型修复与前后动图](docs/model-review/PASS4-FIXES.md)涵盖侧脸、回眸、侧后与背面尾巴、点头、跳跃和走跑。可在模型预览中切换八个朝向复现。
+第五轮实现连续转身并修正尾尖描边，涵盖 8 向、30 个动作、19 种表情和三类额外起始状态。在模型预览里把速度设为 0.2 倍，播放「转圈」即可看清端视与遮挡交接。[转身前后对照和组合复核](docs/model-review/PASS5-FIXES.md)
 
-2026-11-01 补充[尾巴与骨骼动作修复](docs/model-review/PASS3-FIXES.md)：固定颈点俯仰、腿部IK和起落阶段、尾链接地与取消状态。运行版保留原生方向帧；连续转身和完整模型V1仍未验收。
+第四轮补画侧脸并修正回眸、侧后与背面尾巴、点头、跳跃和走跑。[第四轮前后对照](docs/model-review/PASS4-FIXES.md)
+
+2026-11-01 补充[尾巴与骨骼动作修复](docs/model-review/PASS3-FIXES.md)：固定颈点俯仰、腿部IK和起落阶段、尾链接地与取消状态。当时的运行版使用原生方向帧。

@@ -216,7 +216,7 @@ readline.createInterface({input:process.stdin}).on('line', line=>{
             runtime.mkdir(mode=0o700)
             environment = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software",
                            "XDG_CONFIG_HOME": str(root / "config"), "XDG_STATE_HOME": str(root / "state"),
-                           "XDG_RUNTIME_DIR": str(runtime)}
+                           "XDG_DATA_HOME": str(root / "data"), "XDG_RUNTIME_DIR": str(runtime)}
             launcher = Path(__file__).resolve().parents[1] / "run.sh"
             process = subprocess.Popen([str(launcher), "--quit-after", "20"], env=environment,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)

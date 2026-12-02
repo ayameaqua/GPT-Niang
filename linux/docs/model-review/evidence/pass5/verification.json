@@ -1,0 +1,270 @@
+{
+  "date": "2026-12-03",
+  "baselineCommit": "7c7569107ede3fd7c5c87711c171cfe28dba3e07",
+  "frozenSnapshotSha256": "589c8b087193593aebac92e0041abe22e2e3a0edd20988c3d8fc4b552c535bd7",
+  "runtimeSha256": "f8de08dd9dd403bfc306b9c7e3da6431830a7f58174412933a1d5bcbb8fb5614",
+  "runtimeHashMethod": "Sorted JSON mapping of runtime/extension file paths to SHA-256; excludes the progress report updated after the run. Original imported pack is separate.",
+  "importArchiveSha256": "ec84d07a2144fb1850d5c85dddc558b5bd12cbf35560d0d8ee25ca1832ac7836",
+  "environment": {
+    "platform": "Linux x86_64",
+    "python": "3.14.4",
+    "qt": "6.12.0",
+    "numpy": "2.5.5",
+    "opencv": "5.1.0",
+    "matrixQpa": "offscreen"
+  },
+  "matrix": {
+    "groups": 264,
+    "previewGroups": 240,
+    "additionalStartGroups": 24,
+    "paths": 5016,
+    "expressionsPerGroup": 19,
+    "initialViews": 8,
+    "actions": 30,
+    "fps": 30,
+    "cellPixels": 192,
+    "timeSamples": 29225,
+    "expressionFrames": 555275,
+    "qtComposites": 502346,
+    "reusedCompletePoses": 52929,
+    "fullPoseCheckFrames": 555275,
+    "poseViolations": {},
+    "imageFlags": {
+      "dominant-direction-change": 5282
+    },
+    "videoBytes": 596877855,
+    "expressions": [
+      "neutral",
+      "happy",
+      "wink",
+      "love",
+      "shy",
+      "surprised",
+      "angry",
+      "sad",
+      "sleepy",
+      "thinking",
+      "smug",
+      "pout",
+      "worried",
+      "determined",
+      "flustered",
+      "scared",
+      "excited",
+      "cry",
+      "confused"
+    ],
+    "perGroupIndex": "matrix-index.tsv",
+    "indexHashDefinition": "SHA-256 of concatenated binary RGBA SHA-256s, in frame order then expression order. The driver holds identical pose data (float fields rounded to 1e-9) in a group-local render cache.",
+    "mode": "Real Animator and Qt renderer. Includes requested action, direction routing, holds/releases, and final idle; PNG/RGBA sampled before video encoding."
+  },
+  "visualReview": {
+    "head": {
+      "bodyWithoutTail": {
+        "samples": 136,
+        "baselineDistinct": 8,
+        "finalDistinct": 136
+      },
+      "headOnly": {
+        "samples": 144,
+        "baselineDistinct": 19,
+        "finalDistinct": 144
+      },
+      "importedQuarterZoomDegrees": [
+        40,
+        41,
+        42,
+        42.5,
+        43,
+        44,
+        44.99,
+        45,
+        45.01,
+        46,
+        47,
+        47.5,
+        48,
+        49,
+        50
+      ],
+      "targetFrames": {
+        "front/turn": [
+          11,
+          12,
+          13
+        ],
+        "front/spin": [
+          37,
+          38,
+          39
+        ]
+      }
+    },
+    "tail": {
+      "spinSeconds": 2.1,
+      "firstIdleAt60Hz": 127,
+      "closestFramesAt60Hz": {
+        "202.5": 49,
+        "337.5": 77
+      },
+      "endOnRestLeafOutlineIoU": {
+        "baseline": [
+          0.93434,
+          0.92882
+        ],
+        "final": [
+          0.9854,
+          0.98019
+        ]
+      },
+      "turnAndSpinTemporalSamples": 256
+    },
+    "motionOverview": {
+      "groups": 264,
+      "selectionsPerGroup": 8,
+      "method": "One representative expression per group; first pose, six active phases and final idle. Larger individual frames used to inspect suspicious transitions."
+    },
+    "speech": {
+      "cases": 8,
+      "caseFrames": 368,
+      "sampleFps": 30,
+      "entry": "DragonItem.setView/play/setExpression/setSpeaking with natural blinking",
+      "scope": "Front, left quarter, both profiles, half turns and both rear-quarter look-backs."
+    }
+  },
+  "regression": {
+    "pythonQtPassed": 99,
+    "nodeAdapterPassed": 5,
+    "sharedNodePassed": 161,
+    "sharedNodeSkipped": 5,
+    "nativeWaylandSmoke": true,
+    "isolatedKWinVirtualOutputCapture": {
+      "qpa": "wayland",
+      "qtQuickBackend": "software",
+      "size": [
+        960,
+        760
+      ]
+    },
+    "desktopPreviewCapture": "Physical session did not expose the window in time for capture. The isolated native KWin capture succeeded.",
+    "pipCheck": true
+  },
+  "qmlFrameInterval": {
+    "sourceLogicalPixels": 320,
+    "previewLogicalPixels": 430,
+    "backend": "offscreen",
+    "samples": [
+      {
+        "actionAndWindow": "walk-preview",
+        "frames": 74,
+        "meanIntervalMs": 31.89,
+        "p90IntervalMs": 34.04,
+        "maxIntervalMs": 44.93,
+        "sharedFrame": true
+      },
+      {
+        "actionAndWindow": "run-preview",
+        "frames": 74,
+        "meanIntervalMs": 31.73,
+        "p90IntervalMs": 33.9,
+        "maxIntervalMs": 34.78,
+        "sharedFrame": true
+      },
+      {
+        "actionAndWindow": "spin-cold-preview",
+        "frames": 53,
+        "meanIntervalMs": 44.28,
+        "p90IntervalMs": 65.22,
+        "maxIntervalMs": 78.77,
+        "sharedFrame": true
+      },
+      {
+        "actionAndWindow": "spin-warm-preview",
+        "frames": 52,
+        "meanIntervalMs": 45.16,
+        "p90IntervalMs": 55.85,
+        "maxIntervalMs": 76.68,
+        "sharedFrame": true
+      },
+      {
+        "actionAndWindow": "wave-preview",
+        "frames": 74,
+        "meanIntervalMs": 31.75,
+        "p90IntervalMs": 34.05,
+        "maxIntervalMs": 40.53,
+        "sharedFrame": true
+      },
+      {
+        "actionAndWindow": "jump-preview",
+        "frames": 74,
+        "meanIntervalMs": 31.75,
+        "p90IntervalMs": 33.39,
+        "maxIntervalMs": 38.22,
+        "sharedFrame": true
+      }
+    ]
+  },
+  "publicMedia": {
+    "actions.gif": {
+      "bytes": 2636734,
+      "sha256": "1edba750c0e2b66a7633510c852463a0ea5b900eacdcfa8287215893d87a2977"
+    },
+    "native-8.png": {
+      "bytes": 258381,
+      "sha256": "b20d190871de19229041810d95f930ba1247c8de4bcfe996c645116a44542d64"
+    },
+    "tail-end.png": {
+      "bytes": 189251,
+      "sha256": "6b048f7b1df1d5d4feeaa25f8fe10aa65f516c97a65d5f7701261f2760403cb3"
+    },
+    "turn.gif": {
+      "bytes": 2629882,
+      "sha256": "c392d78be46f628b823f2452739ccce4c9e9d6af277a2d0aea00f3fc17fb7139"
+    }
+  },
+  "registrationGeometry": {
+    "count": 176,
+    "largestGradientBound": 0.8978598117828369,
+    "largestField": "body.front.hairBack.1",
+    "fieldsAtOrAbove1": 0
+  },
+  "replayPixelChecks": {
+    "front__spin": {
+      "expression": "neutral",
+      "exactRgbaMatches": 5,
+      "totalFrames": 94
+    },
+    "front-left__sit": {
+      "expression": "cry",
+      "exactRgbaMatches": 5,
+      "totalFrames": 117
+    },
+    "back__toss__toss-from-carry": {
+      "expression": "worried",
+      "exactRgbaMatches": 5,
+      "totalFrames": 75
+    },
+    "back__land__land-from-carry": {
+      "expression": "shy",
+      "exactRgbaMatches": 5,
+      "totalFrames": 59
+    },
+    "front-left__stand__stand-from-sit": {
+      "expression": "happy",
+      "exactRgbaMatches": 5,
+      "totalFrames": 67
+    },
+    "back-left__jump": {
+      "expression": "love",
+      "exactRgbaMatches": 5,
+      "totalFrames": 67
+    }
+  },
+  "coverageAudit": {
+    "mode": "every-stored-frame-index-and-media-header",
+    "indexedCells": 555275,
+    "videoFrames": 29225,
+    "groups": 264,
+    "errors": []
+  }
+}

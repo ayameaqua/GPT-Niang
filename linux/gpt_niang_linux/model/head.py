@@ -11,8 +11,11 @@ import json
 import math
 
 from PySide6.QtCore import QPointF,QRectF,Qt
-from PySide6.QtGui import QColor,QImage,QLinearGradient,QPainter,QPainterPath,QPolygonF,QTransform
+from PySide6.QtGui import QColor,QImage,QLinearGradient,QPen,QPainter,QPainterPath,QPolygonF,QTransform
 
+from .turn_surface import PaintStack, WORLD, FORMAT, HINTS, pixels, as_image
+import cv2
+import numpy as np
 from .kinematics import VIEW_ANGLES,head_point
 from .motion import smooth
 from .silhouette import RasterPalette,SilhouetteWarp,draw_quad,mip_texture
@@ -108,6 +111,38 @@ class HeadFrame:
             j=bisect_left(valid,i);lo=valid[max(0,j-1)];hi=valid[min(len(valid)-1,j)]
             a,b=self.skin[lo],self.skin[hi];amount=(i-lo)/max(1,hi-lo)
             self.closed.append((lerp((a[0]+a[1])/2,(b[0]+b[1])/2,amount),lerp((a[2]+a[3])/2,(b[2]+b[3])/2,amount)))
+
+    def turn_paint(self):
+        """Expose a cheek surface under the fringe for oblique views."""
+        if hasattr(self,'_turn_paint'):
+            return self._turn_paint
+        source=self.image.convertToFormat(FORMAT)
+        if self.skin_mask is None:
+            self._turn_paint=(None,source)
+            return self._turn_paint
+        mask_image=self.skin_mask.scaled(source.size()).convertToFormat(FORMAT)
+        ink=pixels(source)
+        mask=pixels(mask_image)[:,:,3]
+        owned=cv2.dilate(np.uint8(mask>88),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)))
+        points=cv2.findNonZero(owned)
+        if points is None:
+            self._turn_paint=(None,source)
+            return self._turn_paint
+        hull=np.zeros_like(mask)
+        x,y,w,h=cv2.boundingRect(points)
+        # The forehead continues beneath the bangs. A hidden skin backing
+        # keeps a moving lock from exposing the background or cutting the jaw.
+        cap=np.int32([[[x+w*.30,y-h*.40]],[[x+w*.68,y-h*.40]]])
+        cv2.fillConvexPoly(hull,cv2.convexHull(np.concatenate((points.reshape(-1,2),cap.reshape(-1,2)))),255)
+        alpha=np.minimum(hull,ink[:,:,3])
+        cheek=np.empty_like(ink)
+        cheek[:,:,:3]=np.uint8(np.float32([244,243,255])*(alpha[:,:,None]/255))
+        cheek[:,:,3]=alpha
+        cheek[owned>0]=ink[owned>0]
+        fringe=ink.copy()
+        fringe[owned>0]=0
+        self._turn_paint=as_image(cheek),as_image(fringe)
+        return self._turn_paint
 
     def _skin_rows(self):
         image=self.image.scaledToWidth(420,Qt.TransformationMode.SmoothTransformation).convertToFormat(QImage.Format.Format_RGBA8888)
@@ -206,6 +241,7 @@ class LayeredHead:
     def __init__(self,renderer):
         self.renderer=renderer
         self.spec=json.loads((renderer.extension_directory/'head.json').read_text())
+        self.turn_plates={}
         self.frames={};self.parts={};self.rejected=0;self.hair_cache={}
         self.choices={name:frame['angle'] for name,frame in self.spec['cores'].items()}
         for name,part in self.spec['parts'].items():
@@ -378,70 +414,182 @@ class LayeredHead:
         transform=QTransform(m11,m12,m21,m22,root[0]-m11*sx-m21*sy,root[1]-m12*sx-m22*sy)
         painter.save();painter.setTransform(transform,True);self.renderer._draw_texture(painter,[0,0,w,h],image);painter.restore()
 
-    def _imported_quarter(self, painter, pose, neck, project):
-        """Use the authored quarter-view face, expression layers and fringe together."""
-        from .raster_mesh import draw_mesh
+    def _fringe_without_pin(self):
+        if not hasattr(self,'unadorned_fringe'):
+            fringe=self.renderer.images['hair-front'].scaled(348,385).convertToFormat(FORMAT)
+            source=pixels(fringe)
+            mask=np.zeros(source.shape[:2],np.uint8)
+            pin=pixels(self.parts['hairpin'][0])[:,:,3]
+            mask[80:295,257:348]=pin[:,:91]
+            mask=np.uint8(mask>32)*255
+            # Reconstruct the small outer hair lock hidden by the original
+            # pin. Its ink ends follow the visible lock above and below it.
+            # Sampling neighbouring pin pixels here leaves a grey tassel.
+            mask=cv2.dilate(mask,np.ones((7,7),np.uint8))>0
+            patch=QImage(348,385,FORMAT)
+            patch.fill(Qt.GlobalColor.transparent)
+            hp=QPainter(patch)
+            hp.setRenderHints(HINTS)
+            lock=QPainterPath(QPointF(236,51))
+            lock.lineTo(288,59)
+            lock.cubicTo(308,80,319,104,317,144)
+            lock.cubicTo(314,184,314,208,300,248)
+            lock.cubicTo(294,266,283,282,264,296)
+            lock.lineTo(230,300)
+            lock.closeSubpath()
+            shade=QLinearGradient(267,135,318,145)
+            shade.setColorAt(0,QColor('#fffdfd'))
+            shade.setColorAt(.72,QColor('#f6f2fb'))
+            shade.setColorAt(1,QColor('#d8cde5'))
+            hp.setBrush(shade)
+            hp.setPen(QPen(QColor('#9f8fa9'),1.5))
+            hp.drawPath(lock)
+            hp.end()
+            filled=source.copy()
+            filled[mask]=pixels(patch)[mask]
+            self.unadorned_fringe=as_image(filled)
+        return self.unadorned_fringe
 
-        renderer = self.renderer
-        tile = QImage(700, 620, QImage.Format.Format_ARGB32_Premultiplied)
-        tile.fill(Qt.GlobalColor.transparent)
-        source = QPainter(tile)
-        source.setRenderHints(painter.renderHints())
-        source.translate(-100, -40)
-        for name in ('ear-far', 'ear-near', 'face', '@eyes', 'horns', 'hair-front', 'ahoge', '@lashes'):
-            if name.startswith('@'):
-                source.drawImage(QRectF(270, 315, 230, 150), renderer._face(pose, name == '@lashes'))
+    @staticmethod
+    def registration_key(first, second, imported):
+        key = 'head.' + first
+        return key+'.imported' if imported and 'front-left' in (first,second) else key
+
+    def _original_layout(self):
+        # The original quarter view has its own genuine eye spacing.
+        from types import SimpleNamespace
+        parts = self.renderer.parts
+        features = {k:parts[k]['box'] for k in parts if k.startswith(('eye-','brow-')) or k=='mouth'}
+        return SimpleNamespace(face={'oneEye':False},sides={'far':'right','near':'left'},
+                               features=features,feature_specs={k:{'source':k} for k in features},
+                               decor={('blush','right'):[307,416,26,9],('blush','left'):[434,416,26,9],
+                                      ('tears','right'):[327,408,0,0],('tears','left'):[434,416,0,0]})
+
+    def paint_stack(self,native,imported,size):
+        imported = imported and native == 'front-left'
+        key = (native,imported,size)
+        if key not in self.turn_plates:
+            stack=PaintStack(size)
+            if imported:
+                sources=[('skin',self.renderer.images['face'],self.renderer.parts['face']['box']),
+                         ('fringe',self._fringe_without_pin(),self.renderer.parts['hair-front']['box'])]
             else:
-                renderer._draw_texture(source, renderer.parts[name]['box'], renderer.images[name])
-        source.end()
-        pivots = {**renderer.pivots, **renderer.rigs.get(pose.view, ({}, {}))[0].get('pivots', {})}
-        painter.save()
-        renderer._joint(painter, 'upper', pose, pivots)
-        painter.translate(neck[0] - NECK[0], neck[1] - NECK[1])
-        renderer._joint(painter, 'head', replace(pose, transforms={'head': pose.transforms['head']}), {'head': NECK})
-        if abs(pose.head_pitch) + abs(pose.head_yaw) > .0001:
-            draw_mesh(painter, tile, [100, 40, 700, 620], project, columns=12, rows=16)
-        else:
-            painter.drawImage(QPointF(100, 40), tile)
-        painter.restore()
+                frame=self.frame(native)
+                cheek,fringe=frame.turn_paint()
+                sources=[('skin',cheek,frame.box),('fringe',fringe,frame.box)]
+            for name,image,rect in sources:
+                if image is not None:
+                    stack.begin(name).drawImage(QRectF(*rect),image)
+            stack.finish_layer()
+            if len(self.turn_plates)>=40:
+                del self.turn_plates[next(iter(self.turn_plates))]
+            self.turn_plates[key]=stack
+        return self.turn_plates[key]
+
+    @staticmethod
+    def _eye_clearance(fringe,rect,layout,size,t):
+        # The frontal and profile paintings have different fringe lengths.
+        # Move a penetrating lock up along its length instead of clipping a
+        # rectangular eye hole or drawing the eye on top of the lock.
+        raw=pixels(fringe)
+        height,width=raw.shape[:2]
+        yy,xx=np.indices((height,width),dtype=np.float32)
+        lookup_y=yy.copy()
+        fx,fy,fw,fh=layout['box']
+        scale=size/WORLD
+        for side in ('far','near'):
+            u,v,w,h=layout['features'][f'eye-{side}-white']['box']
+            if w<=1 or h<=1:
+                continue
+            x=(fx+fw*u/230)*scale-rect[0]
+            y=(fy+fh*v/150)*scale-rect[1]
+            w,h=fw*w/230*scale,fh*h/150*scale
+            col=np.arange(width,dtype=np.float32)
+            centre=y+.15*h
+            lo,hi=max(0,int(centre)),min(height,int(y+.85*h)+1)
+            if hi<=lo:
+                continue
+            rows=np.arange(lo,hi)[:,None]
+            lowest=np.where(raw[lo:hi,:,3]>128,rows,lo).max(axis=0)
+            lift=np.minimum(np.maximum(0,lowest-centre+1),.8*h)
+            weight=np.clip((1.30-np.abs((col-(x+w/2))/max(1,w/2)))/.44,0,1)
+            shift=cv2.GaussianBlur(np.float32(lift*weight)[None,:],(0,1),max(.7,w*.07))
+            envelope=np.exp(-.5*((yy-centre)/max(1.,h*1.18))**2)
+            lookup_y+=shift*envelope*smooth(min(t,1-t)/.15)
+        return as_image(cv2.remap(raw,xx,lookup_y,cv2.INTER_LINEAR))
+
+    def _turn_material(self,pose,first,second,t,imported,size):
+        a,b = (self._original_layout() if imported and n=='front-left' else self.frame(n) for n in (first,second))
+        layout=self._layout(a,b,t)
+        def place_face(skin,rect):
+            fp=QPainter(skin)
+            fp.setRenderHints(HINTS)
+            fp.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceAtop)
+            fp.translate(-rect[0],-rect[1])
+            fp.scale(size/WORLD,size/WORLD)
+            for lashes in (False,True):
+                fp.drawImage(QRectF(*layout['box']),self.renderer._face(pose,lashes,False,layout))
+            fp.end()
+        adjust=None
+        if {first,second}=={'front-left','left67'}:
+            adjust=lambda fringe,rect:self._eye_clearance(fringe,rect,layout,size,t)
+        stacks=[self.paint_stack(n,imported,size) for n in (first,second)]
+        tile=QImage(700,620,FORMAT)
+        tile.fill(Qt.GlobalColor.transparent)
+        hp=QPainter(tile)
+        hp.setRenderHints(HINTS)
+        hp.translate(-100,-40)
+        self.renderer.turn_surfaces.draw(hp,self.registration_key(first,second,imported),*stacks,t,place_face,adjust)
+        hp.end()
+        return tile
 
     def draw(self,painter,pose,angle,target_neck):
-        # Keep complete native hair/skin material together. The rejected
-        # intermediate surface stretched curls and separated the fringe.
-        native=min(self.choices,key=lambda name:abs((self.choices[name]-angle+180)%360-180))
-        angle = self.choices[native]
+        first,second,t=self.renderer._neighbors(angle,self.choices)
+        native=first if t<.5 else second
+        imported=pose.view=='front-left' or pose.camera_angle is not None
+        turning=self.renderer.turn_surfaces and t>1e-7
+        if turning or (self.renderer.turn_surfaces and imported and native=='front-left'):
+            # The shape and colour of the skull move between views. Eyes,
+            # mouth and appendages are painted exactly once at the live angle.
+            transform=painter.worldTransform()
+            scale=max(math.hypot(transform.m11(),transform.m12()),math.hypot(transform.m21(),transform.m22()))
+            size=max(192,min(WORLD,round(WORLD*scale*1.4)))
+            override=self._turn_material(pose,first,second,t,imported,size)
+        else:
+            angle=self.choices[native]
+            override=None
         pa,pb,pt=self.renderer._neighbors(angle)
         def project(point):
             a=head_point(point,NECK,[190,65,470,475],pose.head_pitch,pose.head_yaw,pa)
             b=head_point(point,NECK,[190,65,470,475],pose.head_pitch,pose.head_yaw,pb)
             return tuple(lerp(x,y,pt) for x,y in zip(a,b))
-        if native == 'front-left' and pose.view == 'front-left':
-            self._imported_quarter(painter, pose, target_neck, project)
-            return
-        first = self.frame(native)
-        material = self.hair_cache.get(angle)
-        if material is None:
-            hair = QImage(700, 620, QImage.Format.Format_ARGB32_Premultiplied)
-            hair.fill(Qt.GlobalColor.transparent)
-            hp = QPainter(hair)
-            hp.setRenderHints(painter.renderHints())
-            hp.translate(-100, -40)
-            hp.drawImage(QRectF(*first.box), first.image)
-            hp.end()
-            layout = self._layout(first, first, 0)
-            mask = None
-            if first.skin_mask is not None:
-                x, y, w, h = layout['box']
-                mask = QImage(int(w), int(h), hair.format())
-                mask.fill(Qt.GlobalColor.transparent)
-                mp = QPainter(mask)
-                mp.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-                mp.translate(-x, -y)
-                mp.drawImage(QRectF(*first.box), first.skin_mask)
-                mp.end()
-            material = hair, layout, mask
-            self.hair_cache[angle] = material
-        hair, layout, mask = material
+        if override is not None:
+            hair,layout,mask=override,None,None
+        else:
+            first = self.frame(native)
+            material = self.hair_cache.get(angle)
+            if material is None:
+                hair = QImage(700, 620, QImage.Format.Format_ARGB32_Premultiplied)
+                hair.fill(Qt.GlobalColor.transparent)
+                hp = QPainter(hair)
+                hp.setRenderHints(painter.renderHints())
+                hp.translate(-100, -40)
+                hp.drawImage(QRectF(*first.box), first.image)
+                hp.end()
+                layout = self._layout(first, first, 0)
+                mask = None
+                if first.skin_mask is not None:
+                    x, y, w, h = layout['box']
+                    mask = QImage(int(w), int(h), hair.format())
+                    mask.fill(Qt.GlobalColor.transparent)
+                    mp = QPainter(mask)
+                    mp.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+                    mp.translate(-x, -y)
+                    mp.drawImage(QRectF(*first.box), first.skin_mask)
+                    mp.end()
+                material = hair, layout, mask
+                self.hair_cache[angle] = material
+            hair, layout, mask = material
         painter.save();pivots={**self.renderer.pivots,**self.renderer.rigs.get(pose.view,({},{}))[0].get('pivots',{})}
         self.renderer._joint(painter,'upper',pose,pivots)
         painter.translate(target_neck[0]-425,target_neck[1]-460)
@@ -511,5 +659,12 @@ class LayeredHead:
             lp.fillRect(QRectF(100, 40, 700, 620), seam)
             lp.end()
             painter.drawImage(QPointF(100,40),layer)
-        if pin_facing>=0:pin()
+        # The tassel passes behind the temple as the cheek turns away.
+        # Projecting only its width left a needle down the centre of the nape.
+        pin_visibility=smooth((pin_facing-.32)/.23)
+        if pin_visibility:
+            painter.save()
+            painter.setOpacity(painter.opacity()*pin_visibility)
+            pin()
+            painter.restore()
         painter.restore()

@@ -71,7 +71,7 @@ class AnimationTests(unittest.TestCase):
     def test_reorient_before_gesture_and_cancel_discards_queue(self):
         a = Animator(); a.set_view('back'); a.play('wave')
         self.assertEqual(a.action, 'turn'); self.assertEqual(a.pending, 'wave')
-        advance(a, .6); self.assertEqual(a.view, 'front'); self.assertEqual(a.action, 'wave')
+        advance(a, a.action_duration()+.01); self.assertEqual(a.view, 'front'); self.assertEqual(a.action, 'wave')
         a.set_view('back'); a.play('wave'); a.cancel(); advance(a, 2)
         self.assertFalse(a.action); self.assertFalse(a.pending)
 

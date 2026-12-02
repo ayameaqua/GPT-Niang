@@ -8,7 +8,7 @@ EXPRESSIONS = dict(zip(
     "平静 开心 眨眼 喜欢 害羞 惊讶 生气 难过 犯困 思考 得意 嘟嘴 担心 认真 慌张 害怕 期待 大哭 疑惑".split()))
 MOTIONS = {
     "stand": ("站起", 1.2), "jump": ("跳", 1.2), "hop": ("小跳", .9), "look": ("张望", 2.7),
-    "turn": ("转身", .6), "nod": ("点头", 1.2), "shake": ("摇头", 1.2), "spin": ("转圈", 1.6),
+    "turn": ("转身", 1.04), "nod": ("点头", 1.2), "shake": ("摇头", 1.2), "spin": ("转圈", 2.10),
     "sit": ("坐下", .8), "sleep": ("睡觉", .8), "dizzy": ("晕", 3.2), "walk": ("走走", 12),
     "run": ("跑", 12), "wave": ("招手", 1.7), "bow": ("鞠躬", 1.7), "shiver": ("发抖", 1.9),
     "flap": ("扑腾", 1.5), "dance": ("跳舞", 3.4),
@@ -45,7 +45,7 @@ def smooth(value):
 
 
 def turn_progress(phase):
-    return smooth((phase-.15)/.70)
+    return smooth((phase-.05)/.90)
 
 
 @dataclass
@@ -279,6 +279,13 @@ class Animator:
             self.view=current.blend_view if target else current.view
             self.settling=[current.view,current.blend_view,current.view_mix,target,0.]
 
+    def action_duration(self):
+        if self.action != 'turn':
+            return MOTIONS[self.action][1] if self.action else 1.
+        order=list(VIEWS)
+        steps=abs(order.index(self.turn_from)-order.index(self.turn_to))
+        return .24+.20*min(steps,8-steps)
+
     def advance(self, dt):
         if self.paused:
             return self.pose()
@@ -320,7 +327,7 @@ class Animator:
         self._consume_face_request()
         if self.action:
             self.elapsed += action_dt
-            duration = MOTIONS[self.action][1]+(self.fall['duration'] if self.fall else 0.)
+            duration = self.action_duration()+(self.fall['duration'] if self.fall else 0.)
             p = clamp(self.elapsed / duration)
             target = 1. if self.action in ("sit", "sleep") else 0.
             self.seat = self.start_seat + (target-self.start_seat)*smooth(p)
@@ -362,7 +369,7 @@ class Animator:
         t = self.clock
         a = self.action
         motion_elapsed=max(0,self.elapsed-(self.fall['duration'] if self.fall else 0.))
-        p = clamp(motion_elapsed / MOTIONS[a][1]) if a else 0
+        p = clamp(motion_elapsed / self.action_duration()) if a else 0
         env = smooth(p/.18) * (1-smooth((p-.78)/.22)) if a else 0
         beat = math.sin(t*2)
         pose = Pose(expression=self.expression, view=self.view, seat=self.seat, gaze=self.gaze,
@@ -523,7 +530,7 @@ class Animator:
             tr["head"]["a"] += 5
         tr["hairBack"]["warp"]=pose.hair
         tr["hairFront"]["warp"]=pose.hair*.35
-        pose=perform(pose,motion_elapsed,MOTIONS[a][1] if a else 1.,smooth(self.carry),self.seat,self.listening)
+        pose=perform(pose,motion_elapsed,self.action_duration(),smooth(self.carry),self.seat,self.listening)
         pose.point_target=self.point_target
         pose.tail_drag = self.tail_drag
         target=pose.head_yaw*.5+pose.head_pitch*.35+pose.transforms['head'].get('a',0)*.7+pose.root_angle

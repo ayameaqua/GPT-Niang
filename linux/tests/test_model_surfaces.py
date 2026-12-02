@@ -2,6 +2,7 @@
 from pathlib import Path
 from dataclasses import replace
 import math
+import json
 import tempfile
 import unittest
 
@@ -25,16 +26,22 @@ class HeadSurfaceTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):cls.tmp.cleanup()
 
-    def test_turn_direction_frames_keep_one_complete_native_silhouette(self):
-        animator=Animator();animator.set_view('left');animator.clock=1.;pose=animator.pose()
-        expected=self.renderer.render(pose,160)
-        for angle in (80.,89.99,100.):
-            actual=self.renderer.render(replace(pose,camera_angle=angle),160)
-            self.assertEqual(bytes(actual.constBits()),bytes(expected.constBits()))
-        for amount,view in ((.49,'left'),(.51,'back-left')):
-            actual=self.renderer.render(replace(pose,blend_view='back-left',view_mix=amount),160)
-            native=self.renderer.render(replace(pose,view=view),160)
-            self.assertEqual(bytes(actual.constBits()),bytes(native.constBits()))
+    def test_direction_changes_draw_inbetweens_and_match_the_native_anchor(self):
+        import numpy as np
+        a=Animator()
+        a.set_view('left')
+        pose=a.pose()
+        def frame(**fields):
+            ink=self.renderer.render(replace(pose,**fields),192)
+            return np.frombuffer(ink.constBits(),np.uint8).copy().astype(np.int16)
+        native=frame()
+        np.testing.assert_array_equal(native,frame(camera_angle=90))
+        samples=[frame(blend_view='back-left',view_mix=t) for t in (.10,.30,.4999,.5001,.70,.90)]
+        for x,y in zip(samples,samples[1:]):
+            self.assertFalse(np.array_equal(x,y))
+        self.assertLess(np.abs(samples[2]-samples[3]).mean(),np.abs(samples[0]-samples[-1]).mean()*.10)
+        for t in (.1,.3,.7,.9):
+            np.testing.assert_array_equal(frame(camera_angle=90+45*t),frame(blend_view='back-left',view_mix=t))
 
     def test_rear_and_profile_baked_necks_do_not_form_opaque_skin_blocks(self):
         for name in ('back-right','right','right247','right292'):
@@ -123,6 +130,40 @@ class HeadSurfaceTests(unittest.TestCase):
             self.assertGreater(sum(alpha>128 for alpha in pixels[3::4]),1000)
             self.assertLess(sum(abs(a-b)>32 for a,b in zip(pixels,other)),len(pixels)*.001)
 
+    def test_end_on_leaf_matches_native_paint_with_both_triangle_windings(self):
+        import numpy as np
+        root = self.renderer.extension_directory
+        tail = self.renderer.turning_tail
+        spec = json.loads((root / 'turn-tail.json').read_text())['end']
+        x, y, w, h = spec['box']
+        width, height = round(2*w), round(2*h)
+
+        def leaf(mirrored, projected):
+            image = QImage(width,height,QImage.Format.Format_ARGB32_Premultiplied)
+            image.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(image)
+            painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+            left = 850-x-w if mirrored else x
+            painter.scale(width/w,height/h)
+            painter.translate(-left,-y)
+            if projected:
+                surface = tail.surfaces[mirrored]
+                tail.draw(painter,(surface,surface,0),surface[0],self.renderer._mix)
+            else:
+                source = QImage(str(root / spec['source']))
+                if mirrored:
+                    source = source.flipped(Qt.Orientation.Horizontal)
+                painter.drawImage(QRectF(left,y,w,h),source)
+            painter.end()
+            alpha = np.frombuffer(image.constBits(),np.uint8).reshape(height,width,4)[:,:,3]
+            if mirrored:
+                alpha = alpha[:,::-1]
+            return alpha[round(.49*height):round(.89*height),:round(.42*width)] >= 128
+
+        for mirrored in (False,True):
+            actual, reference = leaf(mirrored,True), leaf(mirrored,False)
+            self.assertGreater((actual & reference).sum()/(actual | reference).sum(),.97,mirrored)
+
     def test_profile_mouth_centres_are_inside_the_visible_skin(self):
         for name in ('left67','left','left112','right247','right','right292'):
             frame=self.head.frame(name)
@@ -135,6 +176,39 @@ class HeadSurfaceTests(unittest.TestCase):
 
 
 class RasterSafetyTests(unittest.TestCase):
+    def test_far_arm_emerges_from_behind_hair_with_an_opaque_depth_edge(self):
+        import numpy as np
+        from gpt_niang_linux.model.turn_surface import PaintStack, TurnSurfaces, blank
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / 'fields.npz'
+            np.savez(archive)
+            renderer = TurnSurfaces(archive)
+        stacks = []
+        for order in (('garment','hairBack'),('hairBack','garment')):
+            stack = PaintStack(100)
+            for group in order:
+                paint = QColor('red' if group == 'garment' else 'blue')
+                stack.begin(group).fillRect(128,128,768,768,paint)
+            stack.finish_layer()
+            stacks.append(stack)
+        image = blank(100)
+        painter = QPainter(image)
+        painter.scale(100/1024,100/1024)
+        renderer.draw(painter,'body.test',*stacks,.5)
+        painter.end()
+        self.assertEqual({image.pixelColor(x,50).name() for x in (25,75)}, {'#ff0000','#0000ff'})
+
+    def test_back_hair_does_not_copy_an_incoming_lock_outside_the_crown(self):
+        import numpy as np
+        from gpt_niang_linux.model.turn_surface import transfer_paint
+        crown = np.zeros((64,64,4),np.uint8)
+        crown[18:58,18:46] = 255
+        locks = crown.copy()
+        locks[8:14,4:18] = 255
+        rendered = transfer_paint(crown,locks,.05,'hairBack')
+        self.assertEqual(rendered[9:13,5:14,3].max(),0)
+        self.assertEqual(rendered[30,30,3],255)
+
     def test_neck_cleanup_preserves_small_warm_hair_pixels_even_inside_the_roi(self):
         frame=HeadFrame.__new__(HeadFrame)
         frame.image=QImage(210,210,QImage.Format.Format_ARGB32_Premultiplied);frame.image.fill(QColor('white'))

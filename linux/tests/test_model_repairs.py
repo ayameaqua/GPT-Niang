@@ -8,7 +8,7 @@ import unittest
 from PySide6.QtGui import QColor,QGuiApplication,QImage
 
 from gpt_niang_linux.model.extraction import Atlas
-from gpt_niang_linux.model.motion import Animator
+from gpt_niang_linux.model.motion import Animator, MOTIONS
 from gpt_niang_linux.model.render import DragonRenderer
 from unittest.mock import patch
 
@@ -95,7 +95,7 @@ class ReviewedMotionTests(unittest.TestCase):
         self.assertEqual(a.view,'right');self.assertFalse(a.action)
         a.set_view('back');a.set_expression('happy')
         self.assertEqual(a.view,'back');self.assertEqual(a.action,'turn')
-        advance(a,.65);self.assertEqual(a.view,'front-left')
+        advance(a,a.action_duration()+.01);self.assertEqual(a.view,'front-left')
 
     def test_turn_has_a_continuous_blend_between_registered_views(self):
         a=Animator();a.set_view('front');a.play('turn');advance(a,.2)
@@ -112,7 +112,7 @@ class ReviewedMotionTests(unittest.TestCase):
         for start in ('front','back'):
             for action in ('turn','spin'):
                 a=Animator();a.set_view(start);a.play(action);advance(a,.12)
-                a.set_expression('happy');advance(a,2.4)
+                a.set_expression('happy');advance(a,MOTIONS['spin'][1]+MOTIONS['turn'][1]+.02)
                 self.assertIn(a.view,('front','front-left','front-right','left','right'))
                 self.assertFalse(a.face_requested)
 
@@ -121,7 +121,7 @@ class ReviewedMotionTests(unittest.TestCase):
         before=a.pose();a.play('stand');after=a.pose()
         self.assertEqual((before.view,before.blend_view,before.view_mix),(after.view,after.blend_view,after.view_mix))
         advance(a,.2);self.assertFalse(a.settling)
-        self.assertEqual(a.view,'front-left')
+        self.assertEqual(a.view,before.blend_view if before.view_mix>=.5 else before.view)
 
 
 class BindingTests(unittest.TestCase):
@@ -139,14 +139,28 @@ class BindingTests(unittest.TestCase):
                 x,y,w,h=p['box'];actual=[x+u*w,y+v*h];expected=rig['pivots'][p['parent']]
                 for i in (0,1):self.assertAlmostEqual(actual[i],expected[i],delta=.02,msg=f'{view}/{name}')
 
-    def test_turn_keeps_one_opaque_body_material(self):
-        renderer=DragonRenderer.__new__(DragonRenderer);renderer.rigs={'front':None,'front-left':None}
-        def solid(painter,pose):painter.fillRect(-500,-500,2500,2500,QColor('white'))
-        with patch.object(renderer,'_sole',return_value=None),patch.object(renderer,'_render_view',side_effect=solid) as draw:
-            a=Animator();a.set_view('front');a.play('turn');advance(a,.05)
-            im=renderer.render(a.pose(),16)
-        self.assertGreaterEqual(im.pixelColor(8,8).alpha(),254)
-        self.assertEqual(draw.call_count,1)
+    def test_registered_surfaces_keep_opaque_paint_inside_overlapping_materials(self):
+        from gpt_niang_linux.model.turn_surface import PaintStack, TurnSurfaces, blank
+        from PySide6.QtGui import QPainter
+        import numpy as np
+        with tempfile.TemporaryDirectory() as directory:
+            archive=Path(directory)/'fields.npz'
+            np.savez(archive)
+            surfaces=TurnSurfaces(archive)
+        stacks=[]
+        for colour in ('white','blue'):
+            stack=PaintStack(32)
+            stack.begin('garment').fillRect(128,128,768,768,QColor(colour))
+            stack.finish_layer()
+            stacks.append(stack)
+        for amount in (.001,.25,.5,.75,.999):
+            image=blank(32)
+            painter=QPainter(image)
+            painter.scale(32/1024,32/1024)
+            surfaces.draw(painter,'body.front',*stacks,amount)
+            painter.end()
+            self.assertGreaterEqual(image.pixelColor(16,16).alpha(),254)
+            self.assertEqual(image.pixelColor(0,0).alpha(),0)
 
     def test_emotion_limbs_are_continuous_at_action_start_and_end(self):
         a=Animator();a.set_expression('angry');advance(a,.3)
@@ -168,7 +182,7 @@ class BindingTests(unittest.TestCase):
         a.request_face_view('speech');a.request_face_view('speech',False);advance(a,1)
         self.assertEqual(a.view,'back');self.assertFalse(a.face_requested)
         a.play('spin');advance(a,.05);a.set_expression('happy')
-        a.request_face_view('speech');a.request_face_view('speech',False);advance(a,2.4)
+        a.request_face_view('speech');a.request_face_view('speech',False);advance(a,MOTIONS['spin'][1]+MOTIONS['turn'][1]+.02)
         self.assertEqual(a.view,'front-left')
 
 

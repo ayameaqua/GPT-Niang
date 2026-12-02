@@ -1,5 +1,7 @@
 """Project the existing raster through a shared vertex grid; no artwork painting."""
 import math
+import numpy as np
+from .turn_surface import TurnPainter
 from PySide6.QtCore import QPointF,QRectF,Qt
 from PySide6.QtGui import QImage,QPainter,QPainterPath,QPainterPathStroker,QPolygonF,QTransform
 
@@ -7,10 +9,33 @@ _MIPS={}
 _CELLS={}
 
 
+def simplify_grid(vertices, scale):
+    """Remove rows/columns that project within a quarter of a display pixel."""
+    mesh=np.array(vertices)
+    for axis in (0,1):
+        grid=mesh.swapaxes(0,axis)
+        count=len(grid)-1
+        for step in range(count,1,-1):
+            if count%step:
+                continue
+            selected=grid[::step]
+            t=(np.arange(count)%step/step)[:,None,None]
+            index=np.arange(count)//step
+            error=selected[index]*(1-t)+selected[index+1]*t-grid[:-1]
+            if (error**2).sum(axis=-1).max()*scale**2 <= .12**2:
+                mesh=selected.swapaxes(0,axis)
+                break
+    return mesh.tolist()
+
+
 def draw_mesh(painter,image,box,map_point,columns=6,rows=16):
     x,y,w,h=box
     vertices=[[map_point((x+w*c/columns,y+h*r/rows)) for c in range(columns+1)] for r in range(rows+1)]
-    points=[p for row in vertices for p in row];transform=painter.worldTransform()
+    transform=painter.worldTransform()
+    if isinstance(painter,TurnPainter):
+        vertices=simplify_grid(vertices,max(math.hypot(transform.m11(),transform.m12()),math.hypot(transform.m21(),transform.m22())))
+        columns,rows=len(vertices[0])-1,len(vertices)-1
+    points=[p for row in vertices for p in row]
     dw=(max(p[0] for p in points)-min(p[0] for p in points))*((transform.m11()**2+transform.m12()**2)**.5)
     dh=(max(p[1] for p in points)-min(p[1] for p in points))*((transform.m21()**2+transform.m22()**2)**.5)
     tw=min(image.width(),max(16,int(dw*1.5/16+1)*16));th=min(image.height(),max(16,int(dh*1.5/16+1)*16))

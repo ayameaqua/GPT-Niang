@@ -44,8 +44,10 @@
     "common/tail-back.png": "57a2fcdf500fe5214edd930c5385384bf5d55a587481de50d3fc335788bd1301",
     "common/tail-left.png": "51414c5edd522900338d72e5a734b0a12915c0ab231984d61ed58d0e252d708f",
     "common/tail-right.png": "022cb43d77d3ebc38dab22ab87229a70bff79dbee7847b88472405bbac3ebc23",
-    "common/turn-end.png": "8c50633b3a32c137fee5437c1ca9be0312556dd2df26be9f54f083411645797b",
-    "common/turn-side.png": "f96296a69b64a2515193989da69e6adc5c912223dc22d73ded9f294b8bd555e1",
+    "common/turn-end-reverse.png": "1574e64d2b5d87b535627cfe1f15cabfcaa1ac9f53b2fdd19cf9670b7c3f79eb",
+    "common/turn-end.png": "57964efde700780429a8828cb09bca693e502bb1f55887fd2a6d8b873bcb0888",
+    "common/turn-side-reverse.png": "d12101259e5e83e7e559edc8ba6ee7a08917ddabe999de8b0729afb7233214cb",
+    "common/turn-side.png": "d3211c0ab118205f69e9aea727ec59fe5f814faf28014db3b6f07b2253e37e9a",
     "front/arm-forearm.png": "bda9eb001cbce3a3bdffd9c6cfd68b3d71970b5095bf67ac5e2af5912493a457",
     "front/arm-hand.png": "85cb7abb8b2881a94f3132ed2b595e65155207c4478cfc03588f81ae7c0f292e",
     "front/arm-point-hand.png": "f1567706ab1aaf4900b4445b301bc23180b5fcde2744d53129ca80784ddc0a0b",
@@ -70,7 +72,7 @@
     "front-right/tail.png": "2b62d71ed79f78b71fd02531ef9d3af2794fdc8cb9a87dbd01cae4f962121f97",
     "front-right/wing-far.png": "6427af81cea33f414f657750c3ece074a2aea72c9e6fff1b340e22e06d510a34",
     "front-right/wing-near.png": "e8ddcfdbd807e8497df3736078628e761b75f58dac4708d9c1e5292fe389cf86",
-    "head.json": "2eb802d823965b8a9f87d9c337cd2ab679ab910fc41840d859f3d56f387572c0",
+    "head.json": "8eeffa5cc66cd1105f4891e9aab5599725143c735cd37b82aea63f5cad2ab668",
     "left/arm-far.png": "3eff50978debf7d4eb2fb55f30b05f8850e7b3e8996b2cd763b1960486eb5d77",
     "left/arm-near.png": "1ef4d27c5e022b228e37f006b7a926a1163e680e414ebd39eeda1316d80d03bc",
     "left/dress.png": "dc9579108105366776ab496461fefc96790b9005bc71abc9080b88db0a31cb10",
@@ -146,7 +148,8 @@
     "source/right-parts.png": "6e934f1a7c20fe516b8c8de52909943de3532ba5e8ca7dc4629fd81002bf789b",
     "source/turnaround.png": "e7b0aeff73ab130fd04386bcef06226e6a4501bf8e37bdecc789839be1ab3dbc",
     "source-selections.json": "00dae2b9ea573c638310e08524d72485b261f9f319d962e804e0bf2e4eed6ddb",
-    "turn-tail.json": "dfae9c05eb961535f5da0c72ddd90cc5c994c47bf8a0c9239dcdaba7dd0ac865",
+    "turn-fields.npz": "6f52d7e799d80e557aab635514600fc3e7a2ec43aecc8dbbb3fd6a45fa1eafb8",
+    "turn-tail.json": "186143b54b3ec8076736b63e20973802936b9c4bbf773690d579fe7d304fad4e",
     "views.json": "c11b71610f87631429ee3274e848016354420b5340284beafdf9654b891c720b"
   }
 }

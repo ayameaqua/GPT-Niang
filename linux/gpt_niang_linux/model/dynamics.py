@@ -171,6 +171,7 @@ def perform(pose,elapsed,duration,carry,seat,listening=False):
         for node,phase in (('legFar',step),('legNear',-step)):
             pose.legs[node]['y']=-25*max(0,phase)*env
             pose.legs[node]['x']=math.sin(p*math.pi)*direction*8*env
+        pose.contacts = tuple(pose.legs[node]['y'] >= -1e-6 for node in ('legFar','legNear'))
         pose.pelvis=(0.,4*abs(step)*env)
         pose.tail_energy=.5*env
     if carry:

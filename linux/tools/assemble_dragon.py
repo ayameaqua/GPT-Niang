@@ -7,7 +7,8 @@ cell. Geometry and joints live in rig-layouts.json and are reviewed together.
 import json
 import hashlib
 import argparse
-import math
+import numpy as np
+import cv2
 from pathlib import Path
 from PySide6.QtGui import QGuiApplication, QImage
 from extract_dragon import extract_all
@@ -21,23 +22,30 @@ def build_turn_atlases():
         source = QImage(str(ROOT / material['source']))
         if source.isNull():
             raise ValueError(material['source'])
-        edges = material['edgesUV']
-        atlas = QImage(128, (len(edges)-1)*16+1, QImage.Format.Format_RGBA8888)
-        atlas.fill(0)
-        for y in range(atlas.height()):
-            position = y / 16
-            i = min(int(position), len(edges)-2)
-            mix = position-i
-            left, right = [[a+(b-a)*mix for a, b in zip(p, q)]
-                           for p, q in zip(edges[i], edges[i+1])]
-            for x in range(atlas.width()):
-                u = x / (atlas.width()-1)
-                px = math.floor((left[0]+(right[0]-left[0])*u)*source.width())
-                py = math.floor((left[1]+(right[1]-left[1])*u)*source.height())
-                if 0 <= px < source.width() and 0 <= py < source.height():
-                    atlas.setPixelColor(x, y, source.pixelColor(px, py))
-        if not atlas.save(str(ROOT / material['src'])):
-            raise OSError(material['src'])
+        edges = np.float32(material['edgesUV'])
+        width, height = 128, (len(edges)-1)*16+1
+        # Invert the same two affine triangles used to display each section.
+        # A bilinear quad has a different diagonal near the tapered leaf.
+        for key in ('src','reverseSrc'):
+            # Reflection swaps the affine diagonal. Reverse the source
+            # sections before sampling so both atlases have the runtime split.
+            section = edges if key == 'src' else edges[:,::-1]
+            u = ((np.arange(width*4)+.5)/(width*4))[None,:,None]
+            station = (np.arange(height*4)+.5)/(height*4)*(len(edges)-1)
+            index = station.astype(int)
+            v = (station-index)[:,None,None]
+            a,b = section[index,0,None,:],section[index,1,None,:]
+            c,d = section[index+1,1,None,:],section[index+1,0,None,:]
+            uv = np.where(u>=v,(1-u)*a+(u-v)*b+v*c,(1-v)*a+u*c+(v-u)*d)
+            source = source.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+            sw,sh = source.width(),source.height()
+            ink = np.frombuffer(source.constBits(),np.uint8).reshape(sh,sw,4)
+            atlas4 = cv2.remap(ink,(uv*np.float32([sw,sh])-.5).astype(np.float32),
+                               None,cv2.INTER_LINEAR)
+            rgba = cv2.resize(atlas4,(width,height),interpolation=cv2.INTER_AREA)
+            atlas = QImage(rgba.data,width,height,rgba.strides[0],source.format())
+            if not atlas.save(str(ROOT / material[key])):
+                raise OSError(material[key])
 
 
 def main():
@@ -53,7 +61,7 @@ def main():
             manifest[view]={'rig':f'{view}/rig.json','status':rig['status']}
         (ROOT/'views.json').write_text(json.dumps({'schemaVersion':1,'views':manifest},indent=2)+'\n')
         print(f'Assembled {len(manifest)} explicit view rigs')
-    paths=sorted([*ROOT.rglob('*.png'),*ROOT.glob('*/rig.json'),ROOT/'views.json',ROOT/'rig-layouts.json',ROOT/'source-selections.json',*ROOT.glob('puppet.json'),*ROOT.glob('head.json'),ROOT/'turn-tail.json'])
+    paths=sorted([*ROOT.rglob('*.png'),*ROOT.glob('*/rig.json'),ROOT/'views.json',ROOT/'rig-layouts.json',ROOT/'source-selections.json',*ROOT.glob('puppet.json'),*ROOT.glob('head.json'),ROOT/'turn-tail.json',*ROOT.glob('turn-fields.npz')])
     hashes={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     (ROOT/'asset-hashes.json').write_text(json.dumps({'schemaVersion':1,'generator':'built-in image_gen.imagegen; component extraction and explicit Qt bindings','sha256':hashes},indent=2)+'\n')
 

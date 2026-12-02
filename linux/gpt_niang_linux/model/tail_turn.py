@@ -37,10 +37,11 @@ class TurningTail:
     @staticmethod
     def surface(directory, material, frame, mirror):
         x, y, w, h = frame['box']
-        texture = QImage(str(directory / material['src']))
+        source = material.get('reverseSrc') if mirror else None
+        texture = QImage(str(directory / (source or material['src'])))
         if texture.isNull():
             raise ValueError('缺少尾巴转面材质')
-        if mirror:
+        if mirror and not source:
             texture = texture.flipped(Qt.Orientation.Horizontal)
         nodes = [(x+frame[key][0]*w, y+frame[key][1]*h) for key in NODES]
         sections = []

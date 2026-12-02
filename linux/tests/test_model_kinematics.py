@@ -148,11 +148,22 @@ class PerformanceTests(unittest.TestCase):
         a = Animator()
         a.set_view('left')
         a.play('spin')
-        headings = [a.advance(1/60).tail_heading for _ in range(95)]
+        headings = [a.advance(1/60).tail_heading for _ in range(math.ceil(MOTIONS['spin'][1]*60))]
         active = [value for value in headings if value is not None]
         steps = [(b-a+180) % 360 - 180 for a, b in zip(active, active[1:])]
         self.assertLess(max(steps), 10)
         self.assertGreater(sum(steps), 350)
+
+    def test_pivot_step_marks_only_the_planted_foot_as_support(self):
+        for name in ('turn','spin'):
+            a=Animator()
+            a.set_view('front')
+            a.play(name)
+            for _ in range(round(a.action_duration()*30)):
+                pose=a.advance(1/30)
+                for contact,node in zip(pose.contacts,('legFar','legNear')):
+                    self.assertEqual(contact,pose.legs[node]['y']>=-1e-6)
+                self.assertTrue(any(pose.contacts))
 
     def test_delayed_display_tick_keeps_the_ballistic_clock(self):
         a, b = Animator(), Animator()

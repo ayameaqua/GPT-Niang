@@ -253,7 +253,8 @@
         ]
       ]
     ],
-    "source": "common/tail-left.png"
+    "source": "common/tail-left.png",
+    "reverseSrc": "common/turn-side-reverse.png"
   },
   "end": {
     "src": "common/turn-end.png",
@@ -541,6 +542,7 @@
         0.5722501797268152
       ]
     ],
-    "source": "common/tail-back.png"
+    "source": "common/tail-back.png",
+    "reverseSrc": "common/turn-end-reverse.png"
   }
 }

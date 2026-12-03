@@ -1,0 +1,1978 @@
+{
+  "schemaVersion": 1,
+  "cores": {
+    "back-left": {
+      "src": "source/revision-5/core-back-left.png",
+      "angle": 135,
+      "baseView": "back-left",
+      "neck": [
+        430.148,
+        464.745
+      ],
+      "headCrown": [
+        418.01000000000005,
+        150.31300000000002
+      ],
+      "face": null,
+      "featureAnatomicalSides": {
+        "near": "left",
+        "far": "right"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          321,
+          261,
+          821,
+          659
+        ],
+        "box": [
+          187.96600000000004,
+          145.689,
+          474.53799999999995,
+          380.902
+        ],
+        "neckCropUV": [
+          0.510353227771011,
+          0.8376327769347496
+        ]
+      },
+      "neckMaskRegions": []
+    },
+    "left112": {
+      "src": "source/revision-7/left112.png",
+      "angle": 112.5,
+      "baseView": "left",
+      "neck": [
+        425,
+        460
+      ],
+      "headCrown": [
+        425,
+        135
+      ],
+      "face": {
+        "box": [
+          240,
+          285,
+          370,
+          175
+        ],
+        "flip": false,
+        "oneEye": true,
+        "maskSkin": true,
+        "features": {
+          "eye-near-white": {
+            "source": "eye-near-white",
+            "box": [
+              59.5799,
+              65.0914,
+              25.8153,
+              41.4746
+            ]
+          },
+          "eye-near-iris": {
+            "source": "eye-near-iris",
+            "box": [
+              61.9033,
+              64.7649,
+              19.1033,
+              42.3041
+            ]
+          },
+          "eye-near-lash": {
+            "source": "eye-near-lash",
+            "box": [
+              57.5147,
+              58.8702,
+              32.2692,
+              31.5207
+            ]
+          },
+          "brow-near": {
+            "source": "brow-near",
+            "box": [
+              60.3544,
+              44.3541,
+              19.8778,
+              4.9769
+            ]
+          },
+          "mouth": {
+            "source": "mouth",
+            "box": [
+              67.0991,
+              111.7911,
+              4.2631,
+              4.2454
+            ]
+          }
+        },
+        "blush": [
+          [
+            -100,
+            -100,
+            0,
+            0
+          ],
+          [
+            64.2267,
+            108.6397,
+            18.0707,
+            7.8802
+          ]
+        ],
+        "tears": [
+          [
+            -100,
+            -100
+          ],
+          [
+            75.0691,
+            102.4185
+          ]
+        ]
+      },
+      "featureAnatomicalSides": {
+        "near": "left",
+        "far": "right"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          169,
+          91,
+          977,
+          934
+        ],
+        "box": [
+          285.554,
+          136.15,
+          372.237,
+          355.854
+        ],
+        "neckCropUV": [
+          0.37462,
+          0.91006
+        ]
+      },
+      "neckMaskRegions": [],
+      "mirrorCore": false
+    },
+    "left": {
+      "src": "source/revision-7/left.png",
+      "angle": 90,
+      "baseView": "left",
+      "neck": [
+        425,
+        460
+      ],
+      "headCrown": [
+        425,
+        135
+      ],
+      "face": {
+        "box": [
+          240,
+          285,
+          370,
+          175
+        ],
+        "flip": false,
+        "oneEye": true,
+        "maskSkin": true,
+        "features": {
+          "eye-near-white": {
+            "source": "eye-near-white",
+            "box": [
+              51.2664,
+              64.752,
+              36.0441,
+              43.4469
+            ]
+          },
+          "eye-near-iris": {
+            "source": "eye-near-iris",
+            "box": [
+              54.5103,
+              64.4229,
+              26.6726,
+              44.3158
+            ]
+          },
+          "eye-near-lash": {
+            "source": "eye-near-lash",
+            "box": [
+              48.3828,
+              58.235,
+              45.0551,
+              33.0196
+            ]
+          },
+          "brow-near": {
+            "source": "brow-near",
+            "box": [
+              52.3477,
+              43.0286,
+              27.754,
+              5.2136
+            ]
+          },
+          "mouth": {
+            "source": "mouth",
+            "box": [
+              51.7537,
+              120.048,
+              4.2966,
+              4.2789
+            ]
+          }
+        },
+        "blush": [
+          [
+            -100,
+            -100,
+            0,
+            0
+          ],
+          [
+            57.7543,
+            110.3712,
+            25.2309,
+            8.2549
+          ]
+        ],
+        "tears": [
+          [
+            -100,
+            -100
+          ],
+          [
+            72.8928,
+            103.8542
+          ]
+        ]
+      },
+      "featureAnatomicalSides": {
+        "near": "left",
+        "far": "right"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          114,
+          89,
+          1081,
+          931
+        ],
+        "box": [
+          251.816,
+          131.68,
+          415.104,
+          357.504
+        ],
+        "neckCropUV": [
+          0.41721,
+          0.91837
+        ]
+      },
+      "neckMaskRegions": [],
+      "mirrorCore": false
+    },
+    "left67": {
+      "src": "source/revision-7/left67.png",
+      "angle": 67.5,
+      "baseView": "left",
+      "neck": [
+        425,
+        460
+      ],
+      "headCrown": [
+        425,
+        135
+      ],
+      "face": {
+        "box": [
+          240,
+          285,
+          370,
+          175
+        ],
+        "flip": false,
+        "oneEye": false,
+        "maskSkin": true,
+        "features": {
+          "eye-near-white": {
+            "source": "eye-near-white",
+            "box": [
+              83.4179,
+              67.488,
+              34.6691,
+              43.548
+            ]
+          },
+          "eye-near-iris": {
+            "source": "eye-near-iris",
+            "box": [
+              86.5381,
+              67.1606,
+              25.6551,
+              44.419
+            ]
+          },
+          "eye-near-lash": {
+            "source": "eye-near-lash",
+            "box": [
+              80.6444,
+              60.9558,
+              43.3364,
+              33.0965
+            ]
+          },
+          "brow-near": {
+            "source": "brow-near",
+            "box": [
+              84.458,
+              45.714,
+              26.6952,
+              5.2258
+            ]
+          },
+          "eye-far-white": {
+            "source": "eye-far-white",
+            "box": [
+              39.7254,
+              69.1251,
+              15.1974,
+              34.38
+            ]
+          },
+          "eye-far-iris": {
+            "source": "eye-far-iris",
+            "box": [
+              41.0931,
+              68.7977,
+              11.2461,
+              35.0676
+            ]
+          },
+          "eye-far-lash": {
+            "source": "eye-far-lash",
+            "box": [
+              38.5096,
+              63.9681,
+              18.9968,
+              26.1288
+            ]
+          },
+          "brow-far": {
+            "source": "brow-far",
+            "box": [
+              40.1813,
+              51.9351,
+              11.702,
+              4.1256
+            ]
+          },
+          "mouth": {
+            "source": "mouth",
+            "box": [
+              55.8589,
+              121.5137,
+              4.2743,
+              4.2566
+            ]
+          }
+        },
+        "blush": [
+          [
+            42.4609,
+            105.2241,
+            10.6382,
+            6.5322
+          ],
+          [
+            89.6583,
+            113.2134,
+            24.2684,
+            8.2741
+          ]
+        ],
+        "tears": [
+          [
+            48.8438,
+            100.0671
+          ],
+          [
+            104.2193,
+            106.6812
+          ]
+        ]
+      },
+      "featureAnatomicalSides": {
+        "near": "left",
+        "far": "right"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          114,
+          91,
+          1073,
+          924
+        ],
+        "box": [
+          251.954,
+          134.154,
+          409.886,
+          352.968
+        ],
+        "neckCropUV": [
+          0.42218,
+          0.92316
+        ]
+      },
+      "neckMaskRegions": [],
+      "mirrorCore": false
+    },
+    "back-right": {
+      "src": "source/revision-5/core-back-left.png",
+      "angle": 225,
+      "baseView": "back-right",
+      "neck": [
+        425,
+        460
+      ],
+      "headCrown": [
+        437.138,
+        145.56799999999998
+      ],
+      "face": null,
+      "featureAnatomicalSides": {
+        "near": "left",
+        "far": "right"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          321,
+          261,
+          821,
+          659
+        ],
+        "box": [
+          192.644,
+          140.944,
+          474.53799999999995,
+          380.902
+        ],
+        "neckCropUV": [
+          0.489646772228989,
+          0.8376327769347496
+        ]
+      },
+      "neckMaskRegions": [],
+      "mirrorCore": true
+    },
+    "right247": {
+      "src": "source/revision-7/left112.png",
+      "angle": 247.5,
+      "baseView": "right",
+      "neck": [
+        425,
+        460
+      ],
+      "headCrown": [
+        425,
+        135
+      ],
+      "face": {
+        "box": [
+          240,
+          285,
+          370,
+          175
+        ],
+        "flip": true,
+        "oneEye": true,
+        "maskSkin": true,
+        "features": {
+          "eye-near-white": {
+            "source": "eye-near-white",
+            "box": [
+              59.5799,
+              65.0914,
+              25.8153,
+              41.4746
+            ]
+          },
+          "eye-near-iris": {
+            "source": "eye-near-iris",
+            "box": [
+              61.9033,
+              64.7649,
+              19.1033,
+              42.3041
+            ]
+          },
+          "eye-near-lash": {
+            "source": "eye-near-lash",
+            "box": [
+              57.5147,
+              58.8702,
+              32.2692,
+              31.5207
+            ]
+          },
+          "brow-near": {
+            "source": "brow-near",
+            "box": [
+              60.3544,
+              44.3541,
+              19.8778,
+              4.9769
+            ]
+          },
+          "mouth": {
+            "source": "mouth",
+            "box": [
+              67.0991,
+              111.7911,
+              4.2631,
+              4.2454
+            ]
+          }
+        },
+        "blush": [
+          [
+            -100,
+            -100,
+            0,
+            0
+          ],
+          [
+            64.2267,
+            108.6397,
+            18.0707,
+            7.8802
+          ]
+        ],
+        "tears": [
+          [
+            -100,
+            -100
+          ],
+          [
+            75.0691,
+            102.4185
+          ]
+        ]
+      },
+      "featureAnatomicalSides": {
+        "near": "right",
+        "far": "left"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          169,
+          91,
+          977,
+          934
+        ],
+        "box": [
+          192.209,
+          136.15,
+          372.237,
+          355.854
+        ],
+        "neckCropUV": [
+          0.62538,
+          0.91006
+        ]
+      },
+      "neckMaskRegions": [],
+      "mirrorCore": true
+    },
+    "right": {
+      "src": "source/revision-7/left.png",
+      "angle": 270,
+      "baseView": "right",
+      "neck": [
+        425,
+        460
+      ],
+      "headCrown": [
+        425,
+        135
+      ],
+      "face": {
+        "box": [
+          240,
+          285,
+          370,
+          175
+        ],
+        "flip": true,
+        "oneEye": true,
+        "maskSkin": true,
+        "features": {
+          "eye-near-white": {
+            "source": "eye-near-white",
+            "box": [
+              51.2664,
+              64.752,
+              36.0441,
+              43.4469
+            ]
+          },
+          "eye-near-iris": {
+            "source": "eye-near-iris",
+            "box": [
+              54.5103,
+              64.4229,
+              26.6726,
+              44.3158
+            ]
+          },
+          "eye-near-lash": {
+            "source": "eye-near-lash",
+            "box": [
+              48.3828,
+              58.235,
+              45.0551,
+              33.0196
+            ]
+          },
+          "brow-near": {
+            "source": "brow-near",
+            "box": [
+              52.3477,
+              43.0286,
+              27.754,
+              5.2136
+            ]
+          },
+          "mouth": {
+            "source": "mouth",
+            "box": [
+              51.7537,
+              120.048,
+              4.2966,
+              4.2789
+            ]
+          }
+        },
+        "blush": [
+          [
+            -100,
+            -100,
+            0,
+            0
+          ],
+          [
+            57.7543,
+            110.3712,
+            25.2309,
+            8.2549
+          ]
+        ],
+        "tears": [
+          [
+            -100,
+            -100
+          ],
+          [
+            72.8928,
+            103.8542
+          ]
+        ]
+      },
+      "featureAnatomicalSides": {
+        "near": "right",
+        "far": "left"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          114,
+          89,
+          1081,
+          931
+        ],
+        "box": [
+          183.08,
+          131.68,
+          415.104,
+          357.504
+        ],
+        "neckCropUV": [
+          0.58279,
+          0.91837
+        ]
+      },
+      "neckMaskRegions": [],
+      "mirrorCore": true
+    },
+    "right292": {
+      "src": "source/revision-7/left67.png",
+      "angle": 292.5,
+      "baseView": "right",
+      "neck": [
+        425,
+        460
+      ],
+      "headCrown": [
+        425,
+        135
+      ],
+      "face": {
+        "box": [
+          240,
+          285,
+          370,
+          175
+        ],
+        "flip": true,
+        "oneEye": false,
+        "maskSkin": true,
+        "features": {
+          "eye-near-white": {
+            "source": "eye-near-white",
+            "box": [
+              83.4179,
+              67.488,
+              34.6691,
+              43.548
+            ]
+          },
+          "eye-near-iris": {
+            "source": "eye-near-iris",
+            "box": [
+              86.5381,
+              67.1606,
+              25.6551,
+              44.419
+            ]
+          },
+          "eye-near-lash": {
+            "source": "eye-near-lash",
+            "box": [
+              80.6444,
+              60.9558,
+              43.3364,
+              33.0965
+            ]
+          },
+          "brow-near": {
+            "source": "brow-near",
+            "box": [
+              84.458,
+              45.714,
+              26.6952,
+              5.2258
+            ]
+          },
+          "eye-far-white": {
+            "source": "eye-far-white",
+            "box": [
+              39.7254,
+              69.1251,
+              15.1974,
+              34.38
+            ]
+          },
+          "eye-far-iris": {
+            "source": "eye-far-iris",
+            "box": [
+              41.0931,
+              68.7977,
+              11.2461,
+              35.0676
+            ]
+          },
+          "eye-far-lash": {
+            "source": "eye-far-lash",
+            "box": [
+              38.5096,
+              63.9681,
+              18.9968,
+              26.1288
+            ]
+          },
+          "brow-far": {
+            "source": "brow-far",
+            "box": [
+              40.1813,
+              51.9351,
+              11.702,
+              4.1256
+            ]
+          },
+          "mouth": {
+            "source": "mouth",
+            "box": [
+              55.8589,
+              121.5137,
+              4.2743,
+              4.2566
+            ]
+          }
+        },
+        "blush": [
+          [
+            42.4609,
+            105.2241,
+            10.6382,
+            6.5322
+          ],
+          [
+            89.6583,
+            113.2134,
+            24.2684,
+            8.2741
+          ]
+        ],
+        "tears": [
+          [
+            48.8438,
+            100.0671
+          ],
+          [
+            104.2193,
+            106.6812
+          ]
+        ]
+      },
+      "featureAnatomicalSides": {
+        "near": "right",
+        "far": "left"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          114,
+          91,
+          1073,
+          924
+        ],
+        "box": [
+          188.16,
+          134.154,
+          409.886,
+          352.968
+        ],
+        "neckCropUV": [
+          0.57782,
+          0.92316
+        ]
+      },
+      "neckMaskRegions": [],
+      "mirrorCore": true
+    },
+    "front": {
+      "src": "source/revision-5/core-front.png",
+      "angle": 0,
+      "baseView": "front",
+      "neck": [
+        425,
+        460
+      ],
+      "headCrown": [
+        425.0,
+        140.0
+      ],
+      "face": {
+        "box": [
+          330.44323483670297,
+          305.72317262830484,
+          189.1135303265941,
+          139.34681181959564
+        ],
+        "oneEye": false,
+        "flip": false,
+        "maskSkin": true,
+        "features": {
+          "eye-near-white": {
+            "box": [
+              154.3421,
+              50.8929,
+              63.5526,
+              62.1429
+            ],
+            "source": "eye-near-white"
+          },
+          "eye-near-iris": {
+            "box": [
+              160.3796,
+              49.7743,
+              43.8513,
+              63.2614
+            ],
+            "source": "eye-near-iris"
+          },
+          "eye-near-lash": {
+            "box": [
+              150.4336,
+              39.5829,
+              79.1866,
+              50.8329
+            ],
+            "source": "eye-near-lash"
+          },
+          "brow-near": {
+            "box": [
+              146.5251,
+              9.0707,
+              48.9355,
+              7.8921
+            ],
+            "source": "brow-near"
+          },
+          "eye-far-white": {
+            "box": [
+              21.7895,
+              50.8929,
+              63.5526,
+              62.1429
+            ],
+            "source": "eye-near-white",
+            "flipX": true
+          },
+          "eye-far-iris": {
+            "box": [
+              27.827,
+              49.7743,
+              43.8513,
+              63.2614
+            ],
+            "source": "eye-near-iris"
+          },
+          "eye-far-lash": {
+            "box": [
+              17.881,
+              39.5829,
+              79.1866,
+              50.8329
+            ],
+            "source": "eye-near-lash",
+            "flipX": true
+          },
+          "brow-far": {
+            "box": [
+              13.9725,
+              9.0707,
+              48.9355,
+              7.8921
+            ],
+            "source": "brow-near",
+            "flipX": true
+          },
+          "mouth": {
+            "box": [
+              109.5526,
+              122.6786,
+              10.8947,
+              7.5
+            ],
+            "source": "mouth"
+          }
+        },
+        "blush": [
+          [
+            29.4158,
+            109.3071,
+            40.0382,
+            8.7
+          ],
+          [
+            161.9684,
+            109.3071,
+            40.0382,
+            8.7
+          ]
+        ],
+        "tears": [
+          [
+            43.3974,
+            107.4429
+          ],
+          [
+            175.95,
+            107.4429
+          ]
+        ]
+      },
+      "featureAnatomicalSides": {
+        "near": "left",
+        "far": "right"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          289,
+          170,
+          872,
+          722
+        ],
+        "box": [
+          208.51477449455678,
+          137.51166407465007,
+          433.9657853810265,
+          359.31570762052877
+        ],
+        "neckCropUV": [
+          0.4988532110091743,
+          0.8975069252077562
+        ]
+      },
+      "neckMaskRegions": []
+    },
+    "back": {
+      "src": "source/revision-5/core-back.png",
+      "angle": 180,
+      "baseView": "back",
+      "neck": [
+        425,
+        464.745
+      ],
+      "headCrown": [
+        425.0,
+        145.00000000000006
+      ],
+      "face": null,
+      "featureAnatomicalSides": {
+        "near": "left",
+        "far": "right"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          365,
+          240,
+          699,
+          606
+        ],
+        "box": [
+          201.61650684931507,
+          142.49710371819967,
+          437.3811252446184,
+          379.18878669275927
+        ],
+        "neckCropUV": [
+          0.5107296137339056,
+          0.8498349834983498
+        ]
+      },
+      "neckMaskRegions": []
+    },
+    "front-left": {
+      "src": "source/revision-5/core-front-left.png",
+      "angle": 45,
+      "baseView": "front-left",
+      "neck": [
+        425,
+        460
+      ],
+      "headCrown": [
+        430.3234750462107,
+        140.0
+      ],
+      "face": {
+        "box": [
+          336.8669131238447,
+          300.29574861367837,
+          189.27911275415897,
+          146.09981515711647
+        ],
+        "oneEye": false,
+        "flip": false,
+        "maskSkin": true,
+        "features": {
+          "eye-near-white": {
+            "source": "eye-near-white",
+            "box": [
+              138.7188,
+              54.0486,
+              75.4688,
+              61.9433
+            ]
+          },
+          "eye-near-iris": {
+            "source": "eye-near-iris",
+            "box": [
+              145.8883,
+              52.9336,
+              52.0734,
+              63.0583
+            ]
+          },
+          "eye-near-lash": {
+            "source": "eye-near-lash",
+            "box": [
+              134.0774,
+              42.7749,
+              94.0341,
+              50.6696
+            ]
+          },
+          "brow-near": {
+            "source": "brow-near",
+            "box": [
+              129.4361,
+              12.3607,
+              58.1109,
+              7.8668
+            ]
+          },
+          "eye-far-white": {
+            "source": "eye-far-white",
+            "box": [
+              7.1875,
+              58.9069,
+              50.3125,
+              55.2632
+            ]
+          },
+          "eye-far-iris": {
+            "source": "eye-far-iris",
+            "box": [
+              11.9672,
+              57.9121,
+              34.7156,
+              56.2579
+            ]
+          },
+          "eye-far-lash": {
+            "source": "eye-far-lash",
+            "box": [
+              4.0933,
+              48.849,
+              62.6894,
+              45.2053
+            ]
+          },
+          "brow-far": {
+            "source": "brow-far",
+            "box": [
+              0.9991,
+              21.7148,
+              38.7406,
+              7.0184
+            ]
+          },
+          "mouth": {
+            "source": "mouth",
+            "box": [
+              92.7188,
+              123.2794,
+              12.9375,
+              8.502
+            ]
+          }
+        },
+        "blush": [
+          [
+            13.225,
+            110.8543,
+            31.6969,
+            7.7368
+          ],
+          [
+            147.775,
+            112.2753,
+            47.5453,
+            8.6721
+          ]
+        ],
+        "tears": [
+          [
+            24.2937,
+            109.1964
+          ],
+          [
+            164.3781,
+            110.417
+          ]
+        ]
+      },
+      "featureAnatomicalSides": {
+        "near": "left",
+        "far": "right"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          340,
+          253,
+          630,
+          648
+        ],
+        "box": [
+          238.08687615526802,
+          136.4510166358595,
+          372.6432532347505,
+          383.2902033271719
+        ],
+        "neckCropUV": [
+          0.5015873015873016,
+          0.8441358024691358
+        ]
+      },
+      "neckMaskRegions": []
+    },
+    "front-right": {
+      "src": "source/revision-5/core-front-right.png",
+      "angle": 315,
+      "baseView": "front-right",
+      "neck": [
+        443.391,
+        450.949
+      ],
+      "headCrown": [
+        430.2110580847724,
+        140.0
+      ],
+      "face": {
+        "box": [
+          366.75207849293565,
+          301.57632496075354,
+          180.61401883830456,
+          131.7994191522763
+        ],
+        "oneEye": false,
+        "flip": false,
+        "maskSkin": true,
+        "features": {
+          "eye-near-white": {
+            "box": [
+              159.7568,
+              51.1111,
+              43.5135,
+              60.0
+            ],
+            "source": "eye-far-white",
+            "flipX": true
+          },
+          "eye-near-iris": {
+            "box": [
+              163.8905,
+              50.0311,
+              30.0243,
+              61.08
+            ],
+            "source": "eye-far-iris"
+          },
+          "eye-near-lash": {
+            "box": [
+              157.0807,
+              40.1911,
+              54.2178,
+              49.08
+            ],
+            "source": "eye-far-lash",
+            "flipX": true
+          },
+          "brow-near": {
+            "box": [
+              154.4046,
+              10.7311,
+              33.5054,
+              7.62
+            ],
+            "source": "brow-far",
+            "flipX": true
+          },
+          "eye-far-white": {
+            "box": [
+              21.7568,
+              51.1111,
+              68.3784,
+              62.7778
+            ],
+            "source": "eye-near-white",
+            "flipX": true
+          },
+          "eye-far-iris": {
+            "box": [
+              28.2527,
+              49.9811,
+              47.1811,
+              63.9078
+            ],
+            "source": "eye-near-iris"
+          },
+          "eye-far-lash": {
+            "box": [
+              17.5515,
+              39.6856,
+              85.1995,
+              51.3522
+            ],
+            "source": "eye-near-lash",
+            "flipX": true
+          },
+          "brow-far": {
+            "box": [
+              13.3462,
+              8.8617,
+              52.6514,
+              7.9728
+            ],
+            "source": "brow-near",
+            "flipX": true
+          },
+          "mouth": {
+            "box": [
+              117.4865,
+              127.7778,
+              11.1892,
+              7.7778
+            ],
+            "source": "mouth"
+          }
+        },
+        "blush": [
+          [
+            29.9622,
+            110.1222,
+            43.0784,
+            8.7889
+          ],
+          [
+            164.9784,
+            107.5111,
+            27.4135,
+            8.4
+          ]
+        ],
+        "tears": [
+          [
+            45.0054,
+            108.2389
+          ],
+          [
+            174.5514,
+            105.7111
+          ]
+        ]
+      },
+      "featureAnatomicalSides": {
+        "near": "left",
+        "far": "right"
+      },
+      "runtimeCrop": {
+        "sourceRectPx": [
+          236,
+          182,
+          883,
+          738
+        ],
+        "box": [
+          189.0669356357928,
+          136.58297802197802,
+          431.03291522762953,
+          360.25174568288855
+        ],
+        "neckCropUV": [
+          0.5900339750849377,
+          0.8726287262872628
+        ]
+      },
+      "neckMaskRegions": []
+    }
+  },
+  "paths": {
+    "front": {
+      "angle": 0,
+      "appendages": {
+        "hornLeft": {
+          "attachmentOffset": [
+            145,
+            -214
+          ],
+          "tipOffset": [
+            153,
+            -389
+          ]
+        },
+        "hornRight": {
+          "attachmentOffset": [
+            -145,
+            -214
+          ],
+          "tipOffset": [
+            -153,
+            -389
+          ]
+        },
+        "earLeft": {
+          "attachmentOffset": [
+            150,
+            -80
+          ],
+          "tipOffset": [
+            197,
+            -94
+          ]
+        },
+        "earRight": {
+          "attachmentOffset": [
+            -150,
+            -80
+          ],
+          "tipOffset": [
+            -216,
+            -94
+          ]
+        },
+        "ahoge": {
+          "attachmentOffset": [
+            -9.0,
+            -293.0
+          ],
+          "tipOffset": [
+            37.0,
+            -363.0
+          ]
+        },
+        "hairpin": {
+          "attachmentOffset": [
+            129,
+            -178
+          ],
+          "tipOffset": [
+            132.64,
+            -8.740000000000009
+          ]
+        }
+      }
+    },
+    "front-left": {
+      "angle": 45,
+      "appendages": {
+        "hornLeft": {
+          "attachmentOffset": [
+            140,
+            -191
+          ],
+          "tipOffset": [
+            159,
+            -393
+          ]
+        },
+        "hornRight": {
+          "attachmentOffset": [
+            -126,
+            -211
+          ],
+          "tipOffset": [
+            -93,
+            -380
+          ]
+        },
+        "earLeft": {
+          "attachmentOffset": [
+            107,
+            -95
+          ],
+          "tipOffset": [
+            174,
+            -110
+          ]
+        },
+        "earRight": {
+          "attachmentOffset": [
+            -84,
+            -86
+          ],
+          "tipOffset": [
+            -139,
+            -103
+          ]
+        },
+        "ahoge": {
+          "attachmentOffset": [
+            -26,
+            -295
+          ],
+          "tipOffset": [
+            22,
+            -365
+          ]
+        },
+        "hairpin": {
+          "attachmentOffset": [
+            93,
+            -177
+          ],
+          "tipOffset": [
+            107,
+            -14
+          ]
+        }
+      }
+    },
+    "left": {
+      "angle": 90,
+      "appendages": {
+        "hornLeft": {
+          "attachmentOffset": [
+            82.43302499999999,
+            -204.745
+          ],
+          "tipOffset": [
+            112.43302499999999,
+            -394.745
+          ]
+        },
+        "hornRight": {
+          "attachmentOffset": [
+            56.43302499999999,
+            -205.745
+          ],
+          "tipOffset": [
+            63.43302499999999,
+            -386.745
+          ]
+        },
+        "earLeft": {
+          "attachmentOffset": [
+            89.433025,
+            -95.745
+          ],
+          "tipOffset": [
+            153.433025,
+            -111.745
+          ]
+        },
+        "earRight": {
+          "attachmentOffset": [
+            65.43302499999999,
+            -95.745
+          ],
+          "tipOffset": [
+            10.433024999999986,
+            -112.745
+          ]
+        },
+        "ahoge": {
+          "attachmentOffset": [
+            10.534133986928055,
+            -290.745
+          ],
+          "tipOffset": [
+            64.53413398692805,
+            -356.745
+          ]
+        },
+        "hairpin": {
+          "attachmentOffset": [
+            71.43302499999999,
+            -169.745
+          ],
+          "tipOffset": [
+            75.07302499999999,
+            -0.48500000000001364
+          ]
+        }
+      }
+    },
+    "back-left": {
+      "angle": 135,
+      "appendages": {
+        "hornLeft": {
+          "attachmentOffset": [
+            -93.148,
+            -174.745
+          ],
+          "tipOffset": [
+            -135.148,
+            -370.745
+          ]
+        },
+        "hornRight": {
+          "attachmentOffset": [
+            53.852,
+            -192.745
+          ],
+          "tipOffset": [
+            79.852,
+            -352.745
+          ]
+        },
+        "earLeft": {
+          "attachmentOffset": [
+            -92.148,
+            -74.745
+          ],
+          "tipOffset": [
+            -157.148,
+            -106.745
+          ]
+        },
+        "earRight": {
+          "attachmentOffset": [
+            60.852,
+            -89.745
+          ],
+          "tipOffset": [
+            89.852,
+            -103.745
+          ]
+        },
+        "ahoge": {
+          "attachmentOffset": [
+            -45.13799999999992,
+            -303.432
+          ],
+          "tipOffset": [
+            -6.13799999999992,
+            -393.432
+          ]
+        },
+        "hairpin": {
+          "attachmentOffset": [
+            -10.148000000000025,
+            -154.745
+          ],
+          "tipOffset": [
+            -6.508000000000024,
+            14.514999999999986
+          ]
+        }
+      }
+    },
+    "back": {
+      "angle": 180,
+      "appendages": {
+        "hornLeft": {
+          "attachmentOffset": [
+            -110,
+            -218.745
+          ],
+          "tipOffset": [
+            -115,
+            -384.745
+          ]
+        },
+        "hornRight": {
+          "attachmentOffset": [
+            115,
+            -218.745
+          ],
+          "tipOffset": [
+            120,
+            -387.745
+          ]
+        },
+        "earLeft": {
+          "attachmentOffset": [
+            -115,
+            -134.745
+          ],
+          "tipOffset": [
+            -151,
+            -148.745
+          ]
+        },
+        "earRight": {
+          "attachmentOffset": [
+            115,
+            -134.745
+          ],
+          "tipOffset": [
+            154,
+            -148.745
+          ]
+        },
+        "ahoge": {
+          "attachmentOffset": [
+            0.0,
+            -305.74499999999995
+          ],
+          "tipOffset": [
+            29.0,
+            -360.74499999999995
+          ]
+        },
+        "hairpin": {
+          "attachmentOffset": [
+            -65,
+            -164.745
+          ],
+          "tipOffset": [
+            -61.36,
+            4.514999999999986
+          ]
+        }
+      }
+    },
+    "back-right": {
+      "angle": 225,
+      "appendages": {
+        "hornLeft": {
+          "attachmentOffset": [
+            -53.852,
+            -192.745
+          ],
+          "tipOffset": [
+            -79.852,
+            -352.745
+          ]
+        },
+        "hornRight": {
+          "attachmentOffset": [
+            93.148,
+            -174.745
+          ],
+          "tipOffset": [
+            135.148,
+            -370.745
+          ]
+        },
+        "earLeft": {
+          "attachmentOffset": [
+            -60.852,
+            -89.745
+          ],
+          "tipOffset": [
+            -89.852,
+            -103.745
+          ]
+        },
+        "earRight": {
+          "attachmentOffset": [
+            92.148,
+            -74.745
+          ],
+          "tipOffset": [
+            157.148,
+            -106.745
+          ]
+        },
+        "ahoge": {
+          "attachmentOffset": [
+            45.13799999999992,
+            -303.432
+          ],
+          "tipOffset": [
+            6.13799999999992,
+            -393.432
+          ]
+        },
+        "hairpin": {
+          "attachmentOffset": [
+            -46.98521599999998,
+            -164.745
+          ],
+          "tipOffset": [
+            -43.34521599999998,
+            4.514999999999986
+          ]
+        }
+      }
+    },
+    "right": {
+      "angle": 270,
+      "appendages": {
+        "hornLeft": {
+          "attachmentOffset": [
+            -56.43302499999999,
+            -205.745
+          ],
+          "tipOffset": [
+            -63.43302499999999,
+            -386.745
+          ]
+        },
+        "hornRight": {
+          "attachmentOffset": [
+            -82.43302499999999,
+            -204.745
+          ],
+          "tipOffset": [
+            -112.43302499999999,
+            -394.745
+          ]
+        },
+        "earLeft": {
+          "attachmentOffset": [
+            -65.43302499999999,
+            -95.745
+          ],
+          "tipOffset": [
+            -10.433024999999986,
+            -112.745
+          ]
+        },
+        "earRight": {
+          "attachmentOffset": [
+            -89.433025,
+            -95.745
+          ],
+          "tipOffset": [
+            -153.433025,
+            -111.745
+          ]
+        },
+        "ahoge": {
+          "attachmentOffset": [
+            -10.534133986928055,
+            -290.745
+          ],
+          "tipOffset": [
+            -64.53413398692805,
+            -356.745
+          ]
+        },
+        "hairpin": {
+          "attachmentOffset": [
+            104.41008,
+            -154.745
+          ],
+          "tipOffset": [
+            108.05008,
+            14.514999999999986
+          ]
+        }
+      }
+    },
+    "front-right": {
+      "angle": 315,
+      "appendages": {
+        "hornLeft": {
+          "attachmentOffset": [
+            100.60899999999998,
+            -186.949
+          ],
+          "tipOffset": [
+            103.60899999999998,
+            -362.949
+          ]
+        },
+        "hornRight": {
+          "attachmentOffset": [
+            -137.391,
+            -186.949
+          ],
+          "tipOffset": [
+            -173.391,
+            -379.949
+          ]
+        },
+        "earLeft": {
+          "attachmentOffset": [
+            138.609,
+            -69.949
+          ],
+          "tipOffset": [
+            164.609,
+            -90.949
+          ]
+        },
+        "earRight": {
+          "attachmentOffset": [
+            -141.391,
+            -65.949
+          ],
+          "tipOffset": [
+            -198.391,
+            -82.949
+          ]
+        },
+        "ahoge": {
+          "attachmentOffset": [
+            -12.179941915227573,
+            -290.949
+          ],
+          "tipOffset": [
+            19.820058084772427,
+            -343.949
+          ]
+        },
+        "hairpin": {
+          "attachmentOffset": [
+            124.60899999999992,
+            -167.949
+          ],
+          "tipOffset": [
+            128.2489999999999,
+            1.3109999999999786
+          ]
+        }
+      }
+    }
+  },
+  "parts": {
+    "hornLeft": {
+      "asset": "tex/horns.png",
+      "sourceRectUV": [
+        0.7175792507204611,
+        0.0,
+        0.2824207492795389,
+        1.0
+      ],
+      "rootCropUV": [
+        0.5204081632653061,
+        0.864406779661017
+      ],
+      "tipCropUV": [
+        0.7142857142857143,
+        0.00847457627118644
+      ]
+    },
+    "hornRight": {
+      "asset": "tex/horns.png",
+      "sourceRectUV": [
+        0.0,
+        0.0423728813559322,
+        0.2737752161383285,
+        0.864406779661017
+      ],
+      "rootCropUV": [
+        0.35789473684210527,
+        0.8529411764705882
+      ],
+      "tipCropUV": [
+        0.7052631578947368,
+        0.024509803921568627
+      ]
+    },
+    "earLeft": {
+      "asset": "tex/ear-near.png",
+      "sourceRectUV": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "rootCropUV": [
+        0.2736842105263158,
+        0.46875
+      ],
+      "tipCropUV": [
+        0.9789473684210527,
+        0.234375
+      ]
+    },
+    "earRight": {
+      "asset": "tex/ear-far.png",
+      "sourceRectUV": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "rootCropUV": [
+        0.8260869565217391,
+        0.5384615384615384
+      ],
+      "tipCropUV": [
+        0.028985507246376812,
+        0.21153846153846154
+      ]
+    }
+  },
+  "earBack": {
+    "src": "common/ear-back.png",
+    "rootUV": [
+      0.1518288474810214,
+      0.7559681697612732
+    ],
+    "tipUV": [
+      0.9951690821256038,
+      0.10610079575596817
+    ]
+  },
+  "neckMaskSpace": "model coordinates after registration to neck (425,460); ROIs select components, never rectangular cutouts"
+}

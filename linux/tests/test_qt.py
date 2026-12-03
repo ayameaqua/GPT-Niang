@@ -8,12 +8,18 @@ import subprocess
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
-from PySide6.QtCore import QPoint
+from shiboken6 import delete
+from PySide6.QtCore import QEventLoop, QPoint, Qt, QTimer, QUrl
 from PySide6.QtGui import QGuiApplication, QImage, QColor
-from PySide6.QtTest import QSignalSpy
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
+from PySide6.QtQuick import QQuickItem
+from PySide6.QtTest import QSignalSpy, QTest
 
-from gpt_niang_linux.app import InstanceLock
+from gpt_niang_linux.app import InstanceLock, Preferences
+from gpt_niang_linux.model.item import DragonItem
+from gpt_niang_linux.paths import LINUX_ROOT
 from gpt_niang_linux.quota_controller import QuotaController
 from gpt_niang_linux.settings import Settings
 from gpt_niang_linux.window_backend import WindowBackend, alpha_region
@@ -61,6 +67,92 @@ class MaskTests(unittest.TestCase):
         self.assertEqual(spy.count(), 2)
 
 
+class QuotaBubbleTests(unittest.TestCase):
+    @staticmethod
+    def wait_for_layout(milliseconds):
+        # Run Qt's event loop so a threaded scene graph can also run Python paint callbacks.
+        loop = QEventLoop()
+        QTimer.singleShot(milliseconds, loop.quit)
+        loop.exec()
+
+    @classmethod
+    def setUpClass(cls):
+        qmlRegisterType(DragonItem, "GPTNiang.Model", 1, 0, "DragonModel")
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        settings = Settings(Path(directory.name) / "settings.json")
+        self.preferences = Preferences(settings)
+        self.quota = QuotaController(settings)
+        self.addCleanup(self.quota.shutdown)
+        self.backend = WindowBackend()
+        self.engine = QQmlApplicationEngine()
+        self.addCleanup(delete, self.engine)
+        context = self.engine.rootContext()
+        for name, obj in (("preferences", self.preferences), ("quota", self.quota), ("windowBackend", self.backend)):
+            context.setContextProperty(name, obj)
+        with patch.dict(os.environ, {"XDG_DATA_HOME": directory.name}):
+            self.engine.load(QUrl.fromLocalFile(str(LINUX_ROOT / "gpt_niang_linux/qml/Main.qml")))
+        self.window, = self.engine.rootObjects()
+        self.backend.attach(self.window)
+        self.window.setProperty("bubbleVisible", True)
+        self.wait_for_layout(50)
+
+    def control(self, name):
+        return self.window.findChild(QQuickItem, name)
+
+    def test_click_region_follows_bubbles_when_opened_and_closed(self):
+        for scale in (0.6, 1.0, 2.5):
+            self.preferences.setScale(scale)
+            self.wait_for_layout(30)
+            main, small, medium, large = self.backend.bubble_rects
+            mask = self.window.mask()
+            self.assertTrue(small.width() < medium.width() < large.width() < main.width())
+            for rect in (main, small, medium, large):
+                self.assertTrue(mask.contains(rect.center()))
+            self.assertFalse(mask.contains(main.topLeft()))
+            for a, b in ((small, medium), (medium, large), (large, main)):
+                start, end = a.center(), b.center()
+                path = {start + (end - start) * (i / 100) for i in range(1, 100)}
+                self.assertGreaterEqual(sum(not mask.contains(p) for p in path), 2)
+        size = self.window.size()
+        with patch.object(self.quota, "refresh") as refresh:
+            for name in ("refreshQuota", "closeQuotaBubble"):
+                item = self.control(name)
+                point = item.mapToScene(item.boundingRect().center()).toPoint()
+                self.assertTrue(mask.contains(point))
+                QTest.mouseClick(self.window, Qt.LeftButton, pos=point)
+            refresh.assert_called_once_with()
+        self.wait_for_layout(20)
+        self.assertFalse(self.window.property("bubbleVisible"))
+        self.assertFalse(self.window.mask().contains(main.center()))
+        self.assertEqual(self.window.size(), size)
+
+    def test_long_quota_list_scrolls_and_controls_stay_inside_ellipse(self):
+        self.quota.snapshot = {"windows": [{"label": "较长的额度名称" * 5, "remaining": n} for n in range(20)]}
+        self.quota.changed.emit()
+        view = self.control("quotaList")
+        flick = view.property("contentItem")
+        for quotes in (True, False):
+            self.preferences.setQuotesEnabled(quotes)
+            self.wait_for_layout(30)
+            mask = self.window.mask()
+            for name in ("quotaList", "closeQuotaBubble", "refreshQuota"):
+                item = self.control(name)
+                r = item.mapRectToScene(item.boundingRect()).toAlignedRect()
+                for corner in (r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft()):
+                    self.assertTrue(mask.contains(corner), (name, quotes, corner))
+        self.assertGreater(flick.property("contentHeight"), flick.height())
+        center = view.mapToScene(view.boundingRect().center()).toPoint()
+        QTest.wheelEvent(self.window, center, QPoint(0, -120))
+        self.wait_for_layout(250)
+        self.assertGreater(flick.property("contentY"), 0)
+        self.quota.refreshing = True
+        self.quota.changed.emit()
+        self.assertFalse(self.control("refreshQuota").isEnabled())
+
+
 class QuotaTests(unittest.TestCase):
     def test_failed_check_does_not_advance_success_timestamp_or_refill_expired_quota(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -84,7 +176,6 @@ class QuotaTests(unittest.TestCase):
             self.assertFalse(QuotaController._valid_snapshot(data))
 
     def test_kernel_lock_releases_without_deleting_file(self):
-        from unittest.mock import patch
         with tempfile.TemporaryDirectory() as directory, patch.dict("os.environ", {"XDG_RUNTIME_DIR": directory}):
             first, second = InstanceLock(), InstanceLock()
             self.assertTrue(first.acquire())

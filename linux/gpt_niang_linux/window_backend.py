@@ -37,6 +37,8 @@ class WindowBackend(QObject):
         if self.image.isNull():
             raise RuntimeError("角色素材缺失")
         self.layout = None
+        self.bubble_rects = ()
+        self.bubble_region = QRegion()
         self.cached_size = None
         self.cached_region = None
         self.state = "idle"
@@ -69,16 +71,22 @@ class WindowBackend(QObject):
         self.renderer = renderer
         renderer.frameReady.connect(self.rebuild)
 
-    @Slot(float, float, float, float, bool, float, float, float, float)
-    def updateMask(self, x, y, width, height, bubble, bx, by, bw, bh):
-        self.layout = (x, y, width, height, bubble, bx, by, bw, bh)
+    @Slot(float, float, float, float, "QVariantList")
+    def updateMask(self, x, y, width, height, ellipses):
+        self.layout = (x, y, width, height)
+        rects = tuple(ellipse.toAlignedRect() for ellipse in ellipses)
+        if rects != self.bubble_rects:
+            self.bubble_rects = rects
+            self.bubble_region = QRegion()
+            for rect in rects:
+                self.bubble_region |= QRegion(rect, QRegion.RegionType.Ellipse)
         self.rebuild()
 
     @Slot()
     def rebuild(self, *_):
         if not self.window or not self.layout:
             return
-        x, y, width, height, bubble, bx, by, bw, bh = self.layout
+        x, y, width, height = self.layout
         size = (max(1, math.ceil(width)), max(1, math.ceil(height)))
         if size != self.cached_size:
             self.cached_size = size
@@ -87,14 +95,7 @@ class WindowBackend(QObject):
             region = self.renderer.input_region.translated(round(x), round(y))
         else:
             region = self.cached_region.translated(round(x), round(y))
-        if bubble:
-            # Rounded bubble corners stay transparent. Controls are contained within it.
-            rect = QRect(round(bx), round(by), math.ceil(bw), math.ceil(bh))
-            rounded = QRegion(rect.adjusted(12, 0, -12, 0)) | QRegion(rect.adjusted(0, 12, 0, -12))
-            for cx, cy in ((rect.left(), rect.top()), (rect.right() - 23, rect.top()),
-                           (rect.left(), rect.bottom() - 23), (rect.right() - 23, rect.bottom() - 23)):
-                rounded |= QRegion(QRect(cx, cy, 24, 24), QRegion.RegionType.Ellipse)
-            region |= rounded
+        region |= self.bubble_region
         # Qt interprets an empty mask as removing the mask, so retain a nonempty fallback.
         self.window.setMask(region if not region.isEmpty() else QRegion(QRect(round(x), round(y), 1, 1)))
 
